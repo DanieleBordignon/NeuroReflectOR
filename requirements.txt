@@ -1,0 +1,25 @@
+# LangGraph pipeline: same versions as clinical-multimodal-agent/requirements.txt,
+# so the nodes behave exactly as in app_gui.py
+mlx-whisper==0.4.3
+moviepy==2.2.1
+langchain-core==1.4.8
+langchain-openai==1.3.3
+langgraph==1.2.7
+python-dotenv==1.2.2
+numpy==2.2.6
+Pillow==11.3.0
+requests==2.34.2
+
+# Indirect dependencies that affect the results (same versions as the reference venv):
+# tiktoken counts tokens for the evaluator batches, mlx runs Whisper
+tiktoken==0.14.0
+openai==2.54.0
+mlx==0.32.4
+
+# Dashboard web server
+fastapi==0.151.0
+uvicorn[standard]==0.54.0
+python-multipart==0.0.32
+pydantic==2.14.1
+openpyxl==3.1.5
+reportlab==5.1.0

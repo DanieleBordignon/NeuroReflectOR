@@ -1,0 +1,2276 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NeuroReflectOR | Plancia Neurocognitiva</title>
+  <!-- Asset locali (nessuna dipendenza da internet): rigenerare con `npm run build` in frontend/ -->
+  <link rel="stylesheet" href="/static/css/fonts.css">
+  <link rel="stylesheet" href="/static/css/app.css">
+  <style>
+    body {
+      background-color: #FAF9F5;
+      color: #141413;
+      font-family: 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-tabular {
+      font-variant-numeric: tabular-nums;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #F3F2EE;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #D2D0C7;
+    }
+    .timeline-bar {
+      position: relative;
+      height: 38px;
+      background: #F3F2EE;
+      border: 1px solid #E2E0D8;
+      cursor: pointer;
+      user-select: none;
+    }
+    .timeline-playhead {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #141413;
+      pointer-events: none;
+      z-index: 20;
+    }
+    .timeline-playhead-cap {
+      position: absolute;
+      top: -3px;
+      left: -4px;
+      width: 10px;
+      height: 6px;
+      background: #141413;
+      border-radius: 1px;
+    }
+    .timeline-tick-error {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      margin-left: -2px;
+      background: #D92D20;
+      z-index: 10;
+      transition: transform 0.1s ease;
+    }
+    /* Riga della tabella raggiunta dalla timeline */
+    @keyframes row-flash {
+      0%, 100% { box-shadow: inset 3px 0 0 rgba(217, 45, 32, 0), inset 0 0 0 9999px rgba(217, 45, 32, 0); }
+      50% { box-shadow: inset 3px 0 0 #D92D20, inset 0 0 0 9999px rgba(217, 45, 32, 0.14); }
+    }
+    .row-flash { animation: row-flash 1s ease-in-out 4; }
+    .timeline-tick-error:hover {
+      transform: scaleY(1.15);
+      background: #B42318;
+      z-index: 15;
+    }
+    .timeline-tick-correct {
+      position: absolute;
+      top: 12px;
+      bottom: 12px;
+      width: 2px;
+      margin-left: -1px;
+      background: #A4A299;
+      opacity: 0.6;
+      z-index: 5;
+    }
+    .timeline-tick-unrated {
+      position: absolute;
+      top: 6px;
+      bottom: 6px;
+      width: 4px;
+      margin-left: -2px;
+      background: repeating-linear-gradient(180deg, #6E6D68 0 3px, transparent 3px 5px);
+      z-index: 8;
+    }
+    .timeline-legend-unrated {
+      background: repeating-linear-gradient(180deg, #6E6D68 0 3px, transparent 3px 5px);
+    }
+    .timeline-tick-unrated:hover {
+      background: #141413;
+    }
+    /* Tooltip unico della timeline, posizionato via JS e sempre contenuto nella viewport */
+    .timeline-tooltip {
+      display: none;
+      position: fixed;
+      max-width: 360px;
+      background: #141413;
+      color: #FAF9F5;
+      padding: 8px 10px;
+      font-size: 11px;
+      line-height: 1.45;
+      font-family: 'JetBrains Mono', monospace;
+      white-space: normal;
+      z-index: 60;
+      border: 1px solid #2C2C2A;
+      pointer-events: none;
+    }
+    .timeline-tooltip.visible {
+      display: block;
+    }
+    .toast {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      max-width: 420px;
+      padding: 10px 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      border: 1px solid #2C2C2A;
+      background: #141413;
+      color: #FAF9F5;
+      z-index: 70;
+      transition: opacity 0.2s ease;
+    }
+    .toast.toast-error {
+      background: #FEF3F2;
+      color: #B42318;
+      border-color: #FECDCA;
+    }
+    .editorial-content h1, .editorial-content h2, .editorial-content h3 {
+      font-family: 'Newsreader', Georgia, serif;
+      font-weight: 600;
+      color: #141413;
+      margin-top: 1.25rem;
+      margin-bottom: 0.5rem;
+    }
+    .editorial-content h3 {
+      font-size: 1.15rem;
+      border-bottom: 1px solid #E2E0D8;
+      padding-bottom: 0.35rem;
+    }
+    .editorial-content p {
+      margin-bottom: 0.85rem;
+      line-height: 1.65;
+      color: #2C2C2A;
+    }
+    .editorial-content ul {
+      list-style-type: square;
+      padding-left: 1.25rem;
+      margin-bottom: 0.85rem;
+    }
+    .editorial-content li {
+      margin-bottom: 0.45rem;
+      line-height: 1.55;
+    }
+    .editorial-content li strong {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9em;
+      color: #141413;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="border-b border-borderLine bg-white md:sticky md:top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      
+      <!-- Brand Heading & Selectors -->
+      <div class="flex items-center flex-wrap gap-4">
+        <h1 class="text-sm sm:text-base font-bold text-charcoal tracking-tight whitespace-nowrap">NeuroReflectOR</h1>
+        
+        <div class="hidden sm:block h-5 w-[1px] bg-borderLine"></div>
+
+        <!-- Quick Patient & Clip Breadcrumb Selectors -->
+        <div class="flex items-center flex-wrap gap-3 text-xs font-mono">
+          
+          <!-- Dropdown Paziente -->
+          <div class="flex items-center space-x-1.5">
+            <span class="text-slateMuted">Paziente:</span>
+            <div class="relative inline-block" id="dd-patient-container">
+              <button type="button" id="btn-dd-patient" aria-label="Seleziona paziente" aria-haspopup="listbox" aria-expanded="false" onclick="toggleCustomDropdown('patient', event)" class="flex items-center justify-between space-x-2 bg-stoneBg hover:bg-white text-charcoal border border-borderLine px-2.5 py-1 text-xs transition-colors focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-stoneBg">
+                <span id="label-dd-patient" class="font-semibold truncate max-w-[140px]">Caricamento...</span>
+                <svg class="w-3 h-3 text-slateMuted ml-1 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+              </button>
+              <div id="menu-dd-patient" class="hidden absolute left-0 mt-1 min-w-[200px] bg-white border border-borderLine shadow-lg z-50 py-1 max-h-60 overflow-y-auto custom-scroll">
+              </div>
+            </div>
+          </div>
+
+          <!-- Dropdown Intervento -->
+          <div class="flex items-center space-x-1.5">
+            <span class="text-slateMuted">Intervento:</span>
+            <div class="relative inline-block" id="dd-intervention-container">
+              <button type="button" id="btn-dd-intervention" aria-label="Seleziona intervento" aria-haspopup="listbox" aria-expanded="false" onclick="toggleCustomDropdown('intervention', event)" class="flex items-center justify-between space-x-2 bg-stoneBg hover:bg-white text-charcoal border border-borderLine px-2.5 py-1 text-xs transition-colors focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-stoneBg">
+                <span id="label-dd-intervention" class="font-semibold truncate">-</span>
+                <svg class="w-3 h-3 text-slateMuted ml-1 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+              </button>
+              <div id="menu-dd-intervention" class="hidden absolute left-0 mt-1 min-w-[160px] bg-white border border-borderLine shadow-lg z-50 py-1 max-h-60 overflow-y-auto custom-scroll">
+              </div>
+            </div>
+          </div>
+
+          <!-- Dropdown Clip Video -->
+          <div class="flex items-center space-x-1.5">
+            <span class="text-slateMuted">Clip Video:</span>
+            <div class="relative inline-block" id="dd-clip-container">
+              <button type="button" id="btn-dd-clip" aria-label="Seleziona clip video" aria-haspopup="listbox" aria-expanded="false" onclick="toggleCustomDropdown('clip', event)" class="flex items-center justify-between space-x-2 bg-stoneBg hover:bg-white text-charcoal border border-borderLine px-2.5 py-1 text-xs transition-colors focus:outline-none max-w-[340px] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-stoneBg">
+                <span id="label-dd-clip" class="font-semibold truncate max-w-[250px]">-</span>
+                <svg class="w-3 h-3 text-slateMuted ml-1.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+              </button>
+              <div id="menu-dd-clip" class="hidden absolute left-0 mt-1 min-w-[320px] max-w-[440px] bg-white border border-borderLine shadow-lg z-50 py-1 max-h-72 overflow-y-auto custom-scroll">
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center space-x-2 flex-shrink-0">
+        <button onclick="openUploadModal()" class="px-3.5 py-1.5 text-xs font-medium bg-white hover:bg-stoneBg text-charcoal border border-borderLine transition-colors whitespace-nowrap">
+          Carica Video
+        </button>
+        <button onclick="openSettingsModal()" class="px-3.5 py-1.5 text-xs font-medium bg-white hover:bg-stoneBg text-charcoal border border-borderLine transition-colors whitespace-nowrap">
+          Impostazioni Modelli
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-6">
+
+    <!-- CLIP STATUS BAR & ACTION HERO -->
+    <div class="bg-white border border-borderLine p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div class="flex items-center space-x-4">
+        <div>
+          <span class="text-[11px] font-mono uppercase text-slateMuted tracking-wider">Sessione Corrente</span>
+          <div class="flex items-center space-x-3 mt-0.5">
+            <span id="label-current-patient" class="font-bold text-lg text-charcoal">Nessun Paziente Selezionato</span>
+            <span id="label-current-intervention" class="text-xs font-mono px-2 py-0.5 bg-stoneBg border border-borderLine text-slateMuted">Intervento -</span>
+            <span id="label-current-clip" class="text-xs font-mono text-slateMuted truncate max-w-[220px]">Clip: -</span>
+            <label class="flex items-center gap-1.5 text-xs font-mono text-slateMuted">
+              <span>Tipo di prova:</span>
+              <select id="select-test-type" onchange="setTestTypeCurrentClip(this.value)" disabled aria-label="Tipo di prova della clip" class="bg-stoneBg border border-borderLine px-1.5 py-0.5 text-xs font-mono text-charcoal focus:outline-none focus:border-charcoal disabled:opacity-50"></select>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center space-x-3">
+        <!-- Status Indicator -->
+        <div id="badge-status" class="px-2.5 py-1 text-xs font-mono uppercase tracking-wider font-semibold bg-stoneBg border border-borderLine text-slateMuted">
+          Stato: Pronto
+        </div>
+
+        <!-- Action Button -->
+        <button id="btn-run-analysis" onclick="runAnalysisCurrentClip()" class="px-5 py-2 text-xs font-semibold uppercase tracking-wider bg-charcoal hover:bg-charcoalHover text-paper border border-charcoal transition-colors disabled:opacity-50">
+          Avvia Analisi Clinica
+        </button>
+
+        <!-- Stop Button -->
+        <button id="btn-stop-analysis" onclick="stopAnalysisCurrentClip()" class="hidden px-4 py-2 text-xs font-semibold uppercase tracking-wider bg-white hover:bg-[#FEF3F2] text-[#D92D20] border border-[#D92D20] transition-colors">
+          Interrompi
+        </button>
+      </div>
+    </div>
+
+    <!-- RIEPILOGO INTERVENTO: tutte le clip del paziente per l'intervento selezionato -->
+    <section id="intervention-summary" class="hidden bg-white border border-borderLine">
+      <button type="button" id="btn-toggle-summary" onclick="toggleInterventionSummary()" aria-expanded="true" aria-controls="intervention-summary-body" class="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-1 px-4 py-3 text-left hover:bg-stoneBg transition-colors">
+        <span class="flex items-center gap-2">
+          <svg id="summary-chevron" class="w-3 h-3 text-slateMuted transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+          <span id="intervention-summary-title" class="text-xs font-mono uppercase tracking-wider text-slateMuted font-semibold">Riepilogo intervento</span>
+        </span>
+        <span id="intervention-summary-counts" class="text-xs font-mono text-slateMuted"></span>
+      </button>
+      <div id="intervention-summary-body" class="px-4 pb-4 space-y-4">
+        <div id="intervention-summary-tests" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+        <div id="intervention-summary-categories" class="hidden border border-borderLine p-3 space-y-2"></div>
+        <div class="overflow-x-auto border border-borderLine">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead class="bg-stoneBg border-b border-borderLine font-mono text-slateMuted whitespace-nowrap">
+              <tr>
+                <th class="p-2.5">Clip</th>
+                <th class="p-2.5">Tipo di prova</th>
+                <th class="p-2.5">Stato</th>
+                <th class="p-2.5 text-right">Stimoli</th>
+                <th class="p-2.5 text-right">Errori</th>
+                <th class="p-2.5 text-right">Tasso di errore</th>
+                <th class="p-2.5">Verdetti modificati</th>
+              </tr>
+            </thead>
+            <tbody id="intervention-summary-clips" class="divide-y divide-borderLine font-mono whitespace-nowrap"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ALERT: errore o interruzione dell'ultima analisi -->
+    <div id="clip-alert" class="hidden border border-clinicalRedBorder bg-clinicalRedBg px-4 py-3 text-xs font-mono text-[#B42318]" role="alert">
+      <span id="clip-alert-title" class="font-bold uppercase tracking-wider"></span>
+      <span id="clip-alert-text" class="ml-2 break-words"></span>
+    </div>
+
+    <!-- LIVE TELEMETRY CARD (Visible during in_corso) -->
+    <div id="telemetry-card" class="hidden bg-white border border-borderLine p-4 space-y-3">
+      <div class="flex items-center justify-between text-xs font-mono">
+        <div class="flex items-center space-x-2">
+          <span class="inline-block w-2 h-2 bg-charcoal animate-ping"></span>
+          <span class="font-bold uppercase tracking-wider text-charcoal" id="telemetry-stage">Analisi in corso</span>
+        </div>
+        <div class="flex items-center space-x-3">
+          <span id="telemetry-percent" class="font-tabular text-slateMuted">0%</span>
+          <button onclick="stopAnalysisCurrentClip()" class="px-2.5 py-0.5 text-[11px] font-mono uppercase font-bold text-[#D92D20] hover:bg-[#FEF3F2] border border-[#D92D20] transition-colors">
+            Interrompi
+          </button>
+        </div>
+      </div>
+      <!-- Progress Track -->
+      <div class="w-full bg-stoneBg border border-borderLine h-2">
+        <div id="telemetry-bar-fill" class="bg-charcoal h-full transition-all duration-300" style="width: 0%"></div>
+      </div>
+      <p id="telemetry-detail" class="text-xs text-slateMuted font-mono truncate">Inizializzazione...</p>
+    </div>
+
+    <!-- ROW 1: BENTO GRID 3 KPI BOXES -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      
+      <!-- KPI 1: Stimoli Somministrati -->
+      <div class="bg-white border border-borderLine p-5 flex flex-col justify-between">
+        <div class="text-xs font-mono uppercase tracking-wider text-slateMuted font-semibold">
+          Stimoli Somministrati
+        </div>
+        <div class="mt-4 flex items-baseline justify-between">
+          <span id="kpi-total-stimuli" class="text-4xl font-mono font-bold text-charcoal font-tabular">-</span>
+          <span id="kpi-total-detail" class="text-xs text-slateMuted font-mono">test denominazione</span>
+        </div>
+      </div>
+
+      <!-- KPI 2: Percentuale Errori -->
+      <div class="bg-white border border-borderLine p-5 flex flex-col justify-between">
+        <div class="text-xs font-mono uppercase tracking-wider text-slateMuted font-semibold">
+          Tasso di Errore Paziente
+        </div>
+        <div class="mt-4 flex items-baseline justify-between gap-3">
+          <span id="kpi-error-rate" class="text-4xl font-mono font-bold text-charcoal font-tabular">- %</span>
+          <span class="text-xs font-mono text-slateMuted text-right">
+            <span id="kpi-errors-detail" class="block">- errori su -</span>
+            <span id="kpi-review-detail" class="block"></span>
+          </span>
+        </div>
+      </div>
+
+      <!-- KPI 3: Export Excel -->
+      <div class="bg-white border border-borderLine p-5 flex flex-col justify-between">
+        <div class="text-xs font-mono uppercase tracking-wider text-slateMuted font-semibold">
+          Esportazione Dati Clinici
+        </div>
+        <div class="mt-4 flex items-center justify-between">
+          <div class="text-xs text-slateMuted font-sans">
+            Riepilogo Excel dell'intervento: stimoli totali, errori e percentuale di tutte le clip analizzate.
+          </div>
+          <button id="btn-export-excel" onclick="exportExcelIntervention()" class="px-4 py-2 text-xs font-semibold bg-stoneBg hover:bg-white text-charcoal border border-borderLine transition-colors whitespace-nowrap ml-3 disabled:opacity-40">
+            Scarica Excel (.xlsx)
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ROW 2: SPLIT-VIEW (60% Video & Interactive Timeline / 40% Clinical Narrative) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      
+      <!-- LEFT COLUMN: 60% (7 cols on lg) -->
+      <div class="lg:col-span-7 space-y-4">
+        
+        <!-- Video Player Card -->
+        <div class="bg-white border border-borderLine p-4 space-y-3">
+          
+          <div class="flex items-center justify-between border-b border-borderLine pb-2">
+            <span class="text-xs font-mono uppercase text-slateMuted tracking-wider font-semibold">Video Valutazione & Timeline Errori</span>
+            <div class="text-xs font-mono text-slateMuted font-tabular flex items-center space-x-2">
+              <!-- Video intero o ritaglio usato dall'analisi (solo per le clip caricate intere) -->
+              <div id="video-view-toggle" class="hidden flex border border-borderLine mr-2" role="group" aria-label="Vista del video">
+                <button type="button" id="btn-view-full" onclick="setVideoView('full')" class="px-2 py-0.5" title="Video intero caricato">Intero</button>
+                <button type="button" id="btn-view-crop" onclick="setVideoView('crop')" class="px-2 py-0.5 border-l border-borderLine" title="Quadrante in basso a destra usato dall'analisi">Ritagliato</button>
+              </div>
+              <span id="video-current-time">00:00</span>
+              <span>/</span>
+              <span id="video-total-duration">00:00</span>
+            </div>
+          </div>
+
+          <!-- Video Element (HTTP Range Requests 206) -->
+          <div class="relative bg-black aspect-video flex items-center justify-center overflow-hidden border border-borderLine">
+            <video id="clinical-video" class="w-full h-full object-contain" preload="metadata" controls playsinline>
+              Il tuo browser non supporta il tag video.
+            </video>
+          </div>
+
+          <!-- Custom Interactive Timeline Bar with Red Error Markers -->
+          <div class="space-y-1.5 pt-1">
+            <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] font-mono text-slateMuted">
+              <span>Timeline interattiva (clic per saltare allo stimolo)</span>
+              <span class="flex items-center space-x-3 whitespace-nowrap">
+                <span class="flex items-center space-x-1"><span class="w-2.5 h-2.5 bg-clinicalRed inline-block"></span> <span>Errore</span></span>
+                <span class="flex items-center space-x-1"><span class="w-2 h-2 bg-[#A4A299] inline-block"></span> <span>Corretto</span></span>
+              </span>
+            </div>
+
+            <!-- Timeline interactive container -->
+            <div id="timeline-container" class="timeline-bar" onclick="onTimelineClicked(event)">
+              <!-- Playhead indicator -->
+              <div id="timeline-playhead" class="timeline-playhead" style="left: 0%;">
+                <div class="timeline-playhead-cap"></div>
+              </div>
+              <!-- Ticks will be dynamically injected here -->
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Stimuli & Error List Table -->
+        <div class="bg-white border border-borderLine p-4 space-y-3">
+          <div class="flex items-center justify-between border-b border-borderLine pb-2">
+            <span class="text-xs font-mono uppercase text-slateMuted tracking-wider font-semibold">Dettaglio Stimoli Cronologici</span>
+            
+            <!-- Filters -->
+            <div class="flex items-center space-x-1 text-xs font-mono whitespace-nowrap">
+              <button id="filter-all" onclick="setStimuliFilter('all')" class="px-2.5 py-1 bg-charcoal text-paper border border-charcoal">
+                Tutti (<span id="count-all">0</span>)
+              </button>
+              <button id="filter-errors" onclick="setStimuliFilter('errors')" class="px-2.5 py-1 bg-stoneBg text-slateMuted border border-borderLine hover:text-charcoal">
+                Solo Errori (<span id="count-errors">0</span>)
+              </button>
+              <button id="filter-edited" onclick="setStimuliFilter('edited')" class="px-2.5 py-1 bg-stoneBg text-slateMuted border border-borderLine hover:text-charcoal">
+                Modificati (<span id="count-edited">0</span>)
+              </button>
+            </div>
+          </div>
+
+          <!-- Table Container -->
+          <div id="stimuli-table-scroll" class="max-h-80 overflow-y-auto custom-scroll border border-borderLine">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead class="bg-stoneBg border-b border-borderLine font-mono text-slateMuted sticky top-0 z-10 whitespace-nowrap">
+                <tr>
+                  <th class="p-2.5 w-10 text-center">#</th>
+                  <th class="p-2.5 w-28 text-center">Tempo</th>
+                  <th class="p-2.5">Oggetto mostrato</th>
+                  <th class="p-2.5">Risposta del paziente</th>
+                  <th class="p-2.5 w-28 text-center">Verdetto</th>
+                </tr>
+              </thead>
+              <tbody id="stimuli-table-body" class="divide-y divide-borderLine font-sans">
+                <tr>
+                  <td colspan="5" class="p-6 text-center text-slateMuted font-mono">
+                    Nessuno stimolo caricato. Seleziona una clip video ed esegui l'analisi.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Errori per categoria di stimolo -->
+        <div id="category-card" class="bg-white border border-borderLine p-4 space-y-3">
+          <div class="flex items-center justify-between gap-3 border-b border-borderLine pb-2">
+            <span class="text-xs font-mono uppercase text-slateMuted tracking-wider font-semibold">Errori per Categoria di Stimolo</span>
+            <button id="btn-classify" onclick="classifyStimuliCurrentClip()" class="hidden px-2.5 py-1 text-xs font-mono bg-stoneBg hover:bg-white text-charcoal border border-borderLine transition-colors whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed">Riclassifica</button>
+          </div>
+          <div id="category-body" class="text-xs"></div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT COLUMN: 40% (5 cols on lg) -->
+      <div class="lg:col-span-5 bg-white border border-borderLine p-6 flex flex-col justify-between min-h-[580px]">
+        
+        <div>
+          <!-- Header -->
+          <div class="flex items-center justify-between border-b border-borderLine pb-3 mb-4">
+            <div>
+              <span id="report-subtitle" class="text-[11px] font-mono uppercase text-slateMuted tracking-wider font-semibold">Tutte le clip analizzate</span>
+              <h2 class="font-serif text-xl font-bold text-charcoal">Report dell'Intervento</h2>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btn-copy-summary" onclick="copyClinicalSummary()" disabled class="px-3 py-1 text-xs font-mono bg-stoneBg hover:bg-white text-charcoal border border-borderLine transition-colors whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed">
+                Copia Testo
+              </button>
+              <button id="btn-export-pdf" onclick="exportPdfIntervention()" disabled class="px-3 py-1 text-xs font-mono bg-stoneBg hover:bg-white text-charcoal border border-borderLine transition-colors whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed">
+                Scarica PDF
+              </button>
+            </div>
+          </div>
+
+          <!-- Clinical Editorial Body -->
+          <div id="clinical-summary-text" class="editorial-content font-serif text-base custom-scroll overflow-y-auto max-h-[680px] pr-2">
+            <p class="text-slateMuted italic">
+              Il report dell'intervento si compone quando almeno una clip di denominazione è analizzata.
+            </p>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </main>
+
+  <div id="timeline-tooltip" class="timeline-tooltip" role="tooltip"></div>
+  <!-- Menu unico per modificare il verdetto di uno stimolo, posizionato via JS sotto il pulsante cliccato -->
+  <div id="verdict-menu" class="hidden fixed bg-white border border-borderLine shadow-lg z-50 py-1 min-w-[190px] text-xs font-mono" role="menu"></div>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- MODAL: CONFERMA (rianalisi, eliminazioni) -->
+  <div id="modal-confirm" onclick="if (event.target === this) closeConfirmModal()" class="fixed inset-0 bg-black/40 z-50 hidden flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="modal-confirm-title">
+    <div class="bg-white border border-borderLine max-w-md w-full p-6 space-y-4">
+      <h3 id="modal-confirm-title" class="font-bold text-sm uppercase font-mono tracking-wider text-charcoal border-b border-borderLine pb-3">Rianalizzare la clip?</h3>
+      <p id="modal-confirm-text" class="text-sm text-charcoal leading-relaxed"></p>
+      <label id="modal-confirm-input-wrap" class="hidden block space-y-1.5 text-xs">
+        <span id="modal-confirm-input-label" class="block font-mono text-slateMuted"></span>
+        <input type="text" id="modal-confirm-input" autocomplete="off" class="w-full bg-stoneBg border border-borderLine p-2 text-charcoal focus:outline-none focus:border-charcoal">
+      </label>
+      <div class="flex justify-end space-x-2 pt-3 border-t border-borderLine">
+        <button type="button" onclick="closeConfirmModal()" class="px-3.5 py-1.5 font-mono text-xs text-slateMuted hover:text-charcoal border border-borderLine">Annulla</button>
+        <button type="button" id="btn-confirm-action" class="px-4 py-1.5 font-mono text-xs bg-white hover:bg-[#FEF3F2] text-[#D92D20] border border-[#D92D20] disabled:opacity-40 disabled:cursor-not-allowed">Rianalizza</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: BATCH UPLOAD -->
+  <div id="modal-upload" onclick="if (event.target === this) closeUploadModal()" class="fixed inset-0 bg-black/40 z-50 hidden flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div class="bg-white border border-borderLine max-w-lg w-full p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-borderLine pb-3">
+        <h3 class="font-bold text-sm uppercase font-mono tracking-wider text-charcoal">Caricamento Clip Video</h3>
+        <button type="button" onclick="closeUploadModal()" aria-label="Chiudi" class="text-slateMuted hover:text-charcoal p-1"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+      </div>
+
+      <form id="upload-form" onsubmit="submitBatchUpload(event)" class="space-y-4 text-xs font-sans">
+        <div>
+          <label class="block font-mono text-slateMuted mb-1 uppercase tracking-wider">Nome o Identificativo Paziente *</label>
+          <input type="text" id="upload-patient-name" required placeholder="Es. Mario Rossi o PT_104" class="w-full bg-stoneBg border border-borderLine p-2 text-charcoal focus:outline-none focus:border-charcoal">
+        </div>
+
+        <div>
+          <label class="block font-mono text-slateMuted mb-1 uppercase tracking-wider">Numero Intervento *</label>
+          <input type="text" id="upload-intervention-num" required value="1" placeholder="Es. 1, 2, Recidiva" class="w-full bg-stoneBg border border-borderLine p-2 text-charcoal focus:outline-none focus:border-charcoal">
+        </div>
+
+        <div>
+          <label for="upload-test-type" class="block font-mono text-slateMuted mb-1 uppercase tracking-wider">Tipo di Prova *</label>
+          <select id="upload-test-type" class="w-full bg-stoneBg border border-borderLine p-2 font-mono text-charcoal focus:outline-none focus:border-charcoal"></select>
+          <p class="mt-1 font-mono text-[11px] text-slateMuted">Vale per tutti i video caricati insieme. L'analisi automatica è disponibile solo per la denominazione.</p>
+        </div>
+
+        <div>
+          <label class="block font-mono text-slateMuted mb-1 uppercase tracking-wider">Seleziona File Video (.mp4, .mov, .avi) *</label>
+          <div id="upload-dropzone" class="border-2 border-dashed border-borderLine p-6 text-center bg-stoneBg hover:bg-white cursor-pointer transition-colors" onclick="document.getElementById('upload-files').click()">
+            <input type="file" id="upload-files" multiple accept="video/*" class="hidden" onchange="onFilesChosen(event)">
+            <p class="font-mono text-slateMuted">Trascina qui i video o clicca per sfogliare</p>
+            <p id="upload-file-count" class="font-mono text-charcoal font-bold mt-1">Nessun file selezionato</p>
+          </div>
+        </div>
+
+        <label class="flex items-start space-x-2 cursor-pointer">
+          <input type="checkbox" id="upload-crop" checked class="mt-0.5 accent-charcoal">
+          <span>
+            <span class="font-mono text-charcoal">Video intero: ritaglia lo stimolo per l'analisi</span>
+            <span class="block mt-0.5 font-mono text-[11px] text-slateMuted">L'analisi usa solo il quadrante in basso a destra, dove compare lo stimolo; nella plancia si vede il video intero. Togliere la spunta se i video sono già ritagliati.</span>
+          </span>
+        </label>
+
+        <div id="upload-feedback" class="hidden text-xs font-mono p-2 bg-stoneBg border border-borderLine text-charcoal"></div>
+
+        <div class="flex justify-end space-x-2 pt-2 border-t border-borderLine">
+          <button type="button" onclick="closeUploadModal()" class="px-3.5 py-1.5 font-mono text-slateMuted hover:text-charcoal border border-borderLine">Annulla</button>
+          <button type="submit" id="btn-submit-upload" class="px-4 py-1.5 font-mono bg-charcoal text-paper hover:bg-charcoalHover">Importa Video</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: SETTINGS -->
+  <div id="modal-settings" onclick="if (event.target === this) closeSettingsModal()" class="fixed inset-0 bg-black/40 z-50 hidden flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div class="bg-white border border-borderLine max-w-xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between border-b border-borderLine pb-3">
+        <h3 class="font-bold text-sm uppercase font-mono tracking-wider text-charcoal">Impostazioni Modelli</h3>
+        <button type="button" onclick="closeSettingsModal()" aria-label="Chiudi" class="text-slateMuted hover:text-charcoal p-1"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+      </div>
+
+      <div class="space-y-4 text-xs font-sans">
+        
+        <!-- Whisper (Fixed) -->
+        <div class="p-3 bg-stoneBg border border-borderLine space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="font-mono font-semibold uppercase text-slateMuted">Trascrizione Audio</span>
+            <span class="font-mono text-[10px] bg-white px-2 py-0.5 border border-borderLine text-slateMuted">Fisso</span>
+          </div>
+          <p class="font-mono text-charcoal font-bold">Whisper large-v3</p>
+        </div>
+
+        <!-- Vision (VLM) -->
+        <div class="space-y-1">
+          <label class="block font-mono text-slateMuted uppercase tracking-wider">Riconoscimento Stimoli</label>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="setting-vlm-provider" class="bg-stoneBg border border-borderLine p-2 font-mono text-charcoal">
+              <option value="ollama">Ollama (Locale)</option>
+            </select>
+            <input type="text" id="setting-vlm-model" value="moondream" placeholder="es. moondream o llava:7b" class="bg-stoneBg border border-borderLine p-2 font-mono text-charcoal">
+          </div>
+        </div>
+
+        <!-- LLM Evaluator -->
+        <div class="space-y-1">
+          <label class="block font-mono text-slateMuted uppercase tracking-wider">Valutazione Neurocognitiva</label>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="setting-neuro-provider" onchange="updateReasoningVisibility()" class="bg-stoneBg border border-borderLine p-2 font-mono text-charcoal">
+              <option value="remote">Server Remoto</option>
+              <option value="ollama">Ollama (Locale)</option>
+            </select>
+            <input type="text" id="setting-neuro-model" oninput="updateReasoningVisibility()" value="qwen3.8-27b" placeholder="es. qwen3.8-27b" class="bg-stoneBg border border-borderLine p-2 font-mono text-charcoal">
+          </div>
+          <div id="neuro-reasoning-wrap" class="grid grid-cols-2 gap-2 items-center">
+            <span class="text-[11px] text-slateMuted">Livello di ragionamento del modello</span>
+            <select id="setting-neuro-reasoning" class="bg-stoneBg border border-borderLine p-2 font-mono text-charcoal">
+              <option value="none">Ragionamento: nessuno</option>
+              <option value="low">Ragionamento: basso</option>
+              <option value="medium">Ragionamento: medio</option>
+              <option value="high">Ragionamento: alto</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- LLM Summary -->
+        <div class="space-y-1">
+          <label class="block font-mono text-slateMuted uppercase tracking-wider">Note del report (trascrizione)</label>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="setting-summary-provider" onchange="updateReasoningVisibility()" class="bg-stoneBg border border-borderLine p-2 font-mono text-charcoal">
+              <option value="remote">Server Remoto</option>
+              <option value="ollama">Ollama (Locale)</option>
+            </select>
+            <input type="text" id="setting-summary-model" oninput="updateReasoningVisibility()" value="qwen3.8-27b" placeholder="es. qwen3.8-27b" class="bg-stoneBg border border-borderLine p-2 font-mono text-charcoal">
+          </div>
+          <div id="summary-reasoning-wrap" class="grid grid-cols-2 gap-2 items-center">
+            <span class="text-[11px] text-slateMuted">Livello di ragionamento del modello</span>
+            <select id="setting-summary-reasoning" class="bg-stoneBg border border-borderLine p-2 font-mono text-charcoal">
+              <option value="none">Ragionamento: nessuno</option>
+              <option value="low">Ragionamento: basso</option>
+              <option value="medium">Ragionamento: medio</option>
+              <option value="high">Ragionamento: alto</option>
+            </select>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="flex justify-end space-x-2 pt-3 border-t border-borderLine">
+        <button type="button" onclick="closeSettingsModal()" class="px-3.5 py-1.5 font-mono text-xs text-slateMuted hover:text-charcoal border border-borderLine">Annulla</button>
+        <button type="button" onclick="saveSettings()" class="px-4 py-1.5 font-mono text-xs bg-charcoal text-paper hover:bg-charcoalHover">Salva Configurazione</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- APPLICATION LOGIC (Pure Vanilla JS) -->
+  <script>
+    // State storage
+    let libraryData = [];
+    let currentPatientId = null;
+    let currentInterventionNum = null;
+    let currentClipId = null;
+    let currentStimuliData = [];
+    let currentClipData = null;
+    let currentFilter = 'all';
+    let notesGeneratingKey = null;       // intervento con note sulla trascrizione in generazione
+    const notesAttempted = new Set();    // interventi per cui le note mancanti sono già state richieste
+    let pollInterval = null;
+    let loadedVideoClipId = null;
+    let videoView = 'full';              // 'full' = video caricato, 'crop' = ritaglio usato dall'analisi
+    let testTypes = ['Denominazione', 'Conta', 'Altro'];
+    let stimulusCategories = [];
+
+    // DOM Elements
+    const video = document.getElementById('clinical-video');
+    const timelineContainer = document.getElementById('timeline-container');
+    const timelinePlayhead = document.getElementById('timeline-playhead');
+    const videoCurrentTime = document.getElementById('video-current-time');
+    const videoTotalDuration = document.getElementById('video-total-duration');
+
+    // Init on load
+    document.addEventListener('DOMContentLoaded', () => {
+      fetchLibrary();
+      fetchSettings();
+
+      // Video time update listener
+      video.addEventListener('timeupdate', updatePlayhead);
+      video.addEventListener('loadedmetadata', () => {
+        videoTotalDuration.textContent = formatSeconds(video.duration);
+        renderTimelineMarkers();
+      });
+    });
+
+    // ==========================================
+    // LIBRARY FETCH & SELECTION
+    // ==========================================
+    // ==========================================
+    // CUSTOM DROPDOWNS MANAGEMENT
+    // ==========================================
+    function toggleCustomDropdown(name, event) {
+      if (event) event.stopPropagation();
+      if (document.getElementById(`btn-dd-${name}`).disabled) return;
+      const menu = document.getElementById(`menu-dd-${name}`);
+      const isHidden = menu.classList.contains('hidden');
+      closeAllDropdowns();
+      if (isHidden) {
+        menu.classList.remove('hidden');
+        document.getElementById(`btn-dd-${name}`).setAttribute('aria-expanded', 'true');
+      }
+    }
+
+    // Una tendina senza voci non si apre (evita il menu vuoto)
+    function setDropdownEnabled(name, enabled) {
+      document.getElementById(`btn-dd-${name}`).disabled = !enabled;
+    }
+
+    function closeAllDropdowns() {
+      ['patient', 'intervention', 'clip'].forEach(name => {
+        const menu = document.getElementById(`menu-dd-${name}`);
+        if (menu) menu.classList.add('hidden');
+        const btn = document.getElementById(`btn-dd-${name}`);
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+      });
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#dd-patient-container') &&
+          !e.target.closest('#dd-intervention-container') &&
+          !e.target.closest('#dd-clip-container')) {
+        closeAllDropdowns();
+      }
+      if (!e.target.closest('#verdict-menu') && !e.target.closest('.verdict-btn')) {
+        closeVerdictMenu();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeAllDropdowns();
+        closeVerdictMenu();
+        hideTimelineTooltip();
+        if (!document.getElementById('modal-confirm').classList.contains('hidden')) closeConfirmModal();
+        if (!document.getElementById('modal-upload').classList.contains('hidden')) closeUploadModal();
+        if (!document.getElementById('modal-settings').classList.contains('hidden')) closeSettingsModal();
+      }
+    });
+
+    // ==========================================
+    // LIBRARY FETCH & SELECTION
+    // ==========================================
+    async function fetchLibrary(selectClipIdAfter = null) {
+      try {
+        const res = await fetch('/api/library');
+        const data = await res.json();
+        libraryData = data.patients || [];
+        if (data.test_types) testTypes = data.test_types;
+        if (data.stimulus_categories) stimulusCategories = data.stimulus_categories;
+
+        if (libraryData.length > 0) {
+          if (!currentPatientId || !libraryData.find(p => p.patient_id === currentPatientId)) {
+            currentPatientId = libraryData[0].patient_id;
+          }
+          selectPatient(currentPatientId, selectClipIdAfter);
+        } else {
+          resetViewEmpty();
+        }
+      } catch (err) {
+        console.error('Error fetching library:', err);
+        document.getElementById('label-dd-patient').textContent = 'Non disponibile';
+        showToast('Impossibile caricare l\'elenco dei pazienti. Controlla che il server sia avviato.', 'error');
+      }
+    }
+
+    function renderPatientDropdown() {
+      const menu = document.getElementById('menu-dd-patient');
+      menu.innerHTML = '';
+      if (libraryData.length === 0) {
+        menu.innerHTML = '<div class="px-3 py-2 text-slateMuted italic text-xs">Nessun paziente</div>';
+        document.getElementById('label-dd-patient').textContent = 'Nessun Paziente';
+        return;
+      }
+
+      libraryData.forEach(p => {
+        const isSelected = p.patient_id === currentPatientId;
+        const item = document.createElement('div');
+        item.className = `px-3 py-1.5 cursor-pointer hover:bg-stoneBg flex items-center justify-between gap-3 text-xs font-mono ${isSelected ? 'bg-stoneBg font-bold text-charcoal' : 'text-charcoal'}`;
+        item.innerHTML = `<span class="truncate">${escapeHtml(p.patient_name)}</span>`;
+        item.onclick = (e) => {
+          e.stopPropagation();
+          closeAllDropdowns();
+          selectPatient(p.patient_id);
+        };
+        addDeleteButton(item, `Elimina paziente ${p.patient_name}`, () =>
+          confirmDeletePatient(p, p.interventions.reduce((n, i) => n + i.clips.length, 0)));
+        menu.appendChild(item);
+      });
+    }
+
+    function selectPatient(patientId, selectClipIdAfter = null) {
+      currentPatientId = patientId;
+      const patient = libraryData.find(p => p.patient_id === currentPatientId);
+      document.getElementById('label-dd-patient').textContent = patient?.patient_name || 'Paziente';
+      renderPatientDropdown();
+      renderInterventionDropdown(selectClipIdAfter);
+    }
+
+    function renderInterventionDropdown(selectClipIdAfter = null) {
+      const patient = libraryData.find(p => p.patient_id === currentPatientId);
+      const menu = document.getElementById('menu-dd-intervention');
+      menu.innerHTML = '';
+
+      if (!patient || !patient.interventions || patient.interventions.length === 0) {
+        document.getElementById('label-dd-intervention').textContent = '-';
+        document.getElementById('label-dd-clip').textContent = '-';
+        document.getElementById('menu-dd-clip').innerHTML = '';
+        setDropdownEnabled('intervention', false);
+        setDropdownEnabled('clip', false);
+        return;
+      }
+      setDropdownEnabled('intervention', true);
+
+      patient.interventions.forEach(i => {
+        const isSelected = String(i.intervention_number) === String(currentInterventionNum);
+        const item = document.createElement('div');
+        item.className = `px-3 py-1.5 cursor-pointer hover:bg-stoneBg flex items-center justify-between gap-3 text-xs font-mono ${isSelected ? 'bg-stoneBg font-bold text-charcoal' : 'text-charcoal'}`;
+        item.innerHTML = `<span>Intervento ${escapeHtml(i.intervention_number)}</span>`;
+        item.onclick = (e) => {
+          e.stopPropagation();
+          closeAllDropdowns();
+          selectIntervention(i.intervention_number);
+        };
+        addDeleteButton(item, `Elimina intervento ${i.intervention_number}`, () => confirmDeleteIntervention(patient, i));
+        menu.appendChild(item);
+      });
+
+      if (!currentInterventionNum || !patient.interventions.some(i => String(i.intervention_number) === String(currentInterventionNum))) {
+        currentInterventionNum = patient.interventions[0].intervention_number;
+      }
+      document.getElementById('label-dd-intervention').textContent = `Intervento ${currentInterventionNum}`;
+
+      renderClipDropdown(selectClipIdAfter);
+    }
+
+    function selectIntervention(intNum, selectClipIdAfter = null) {
+      currentInterventionNum = intNum;
+      document.getElementById('label-dd-intervention').textContent = `Intervento ${currentInterventionNum}`;
+      renderInterventionDropdown(selectClipIdAfter);
+    }
+
+    function renderClipDropdown(selectClipIdAfter = null) {
+      const patient = libraryData.find(p => p.patient_id === currentPatientId);
+      const intervention = patient?.interventions?.find(i => String(i.intervention_number) === String(currentInterventionNum));
+      const menu = document.getElementById('menu-dd-clip');
+      menu.innerHTML = '';
+
+      if (!intervention || !intervention.clips || intervention.clips.length === 0) {
+        document.getElementById('label-dd-clip').textContent = 'Nessuna Clip';
+        setDropdownEnabled('clip', false);
+        return;
+      }
+      setDropdownEnabled('clip', true);
+
+      if (selectClipIdAfter && intervention.clips.some(c => c.clip_id === selectClipIdAfter)) {
+        currentClipId = selectClipIdAfter;
+      } else if (!currentClipId || !intervention.clips.some(c => c.clip_id === currentClipId)) {
+        currentClipId = intervention.clips[0].clip_id;
+      }
+
+      intervention.clips.forEach(c => {
+        const isSelected = c.clip_id === currentClipId;
+        const item = document.createElement('div');
+        item.className = `px-3 py-2 cursor-pointer hover:bg-stoneBg flex items-center justify-between gap-3 text-xs border-b border-borderLine/40 last:border-b-0 ${isSelected ? 'bg-[#FAF9F5] font-bold' : ''}`;
+
+        // Technical status badge
+        let statusBadge = '';
+        if (c.status === 'completato') {
+          statusBadge = '<span class="px-1.5 py-0.5 text-[10px] uppercase font-mono font-bold bg-[#ECFDF3] border border-[#ABEFC6] text-[#067647] whitespace-nowrap">Completato</span>';
+        } else if (c.status === 'in_corso') {
+          statusBadge = '<span class="px-1.5 py-0.5 text-[10px] uppercase font-mono font-bold bg-stoneBg border border-borderLine text-charcoal whitespace-nowrap">In corso</span>';
+        } else if (c.status === 'interrotto') {
+          statusBadge = '<span class="px-1.5 py-0.5 text-[10px] uppercase font-mono font-bold bg-[#FEF3F2] border border-[#FECDCA] text-[#D92D20] whitespace-nowrap">Interrotto</span>';
+        } else {
+          statusBadge = '<span class="px-1.5 py-0.5 text-[10px] uppercase font-mono bg-stoneBg border border-borderLine text-slateMuted whitespace-nowrap">Pronto</span>';
+        }
+
+        item.innerHTML = `
+          <span class="truncate flex-1 font-mono text-charcoal text-xs">${escapeHtml(c.filename)}</span>
+          ${statusBadge}
+        `;
+        item.onclick = (e) => {
+          e.stopPropagation();
+          closeAllDropdowns();
+          selectClip(c.clip_id);
+        };
+        addDeleteButton(item, `Elimina clip ${c.filename}`, () => confirmDeleteClip(c));
+        menu.appendChild(item);
+      });
+
+      const selectedClip = intervention.clips.find(c => c.clip_id === currentClipId);
+      document.getElementById('label-dd-clip').textContent = selectedClip ? selectedClip.filename : '-';
+      selectClip(currentClipId);
+    }
+
+    function selectClip(clipId) {
+      currentClipId = clipId;
+      if (!currentClipId) return;
+
+      const patient = libraryData.find(p => p.patient_id === currentPatientId);
+      const intervention = patient?.interventions?.find(i => String(i.intervention_number) === String(currentInterventionNum));
+      const clipItem = intervention?.clips?.find(c => c.clip_id === currentClipId);
+      const clipDisplayName = clipItem?.filename || currentClipId;
+
+      document.getElementById('label-dd-clip').textContent = clipDisplayName;
+      document.getElementById('label-current-patient').textContent = patient?.patient_name || 'Paziente';
+      document.getElementById('label-current-intervention').textContent = `Intervento ${currentInterventionNum}`;
+      document.getElementById('label-current-clip').textContent = `Clip: ${clipDisplayName}`;
+
+      // Update video source with HTTP Range Request endpoint
+      // (solo se cambia clip: ricaricare la libreria dopo una modifica non deve riavviare il video)
+      if (loadedVideoClipId !== currentClipId) {
+        videoView = 'full';
+        renderVideoViewToggle(false);
+        video.src = `/api/video/${currentClipId}?view=full`;
+        video.load();
+        loadedVideoClipId = currentClipId;
+      }
+      renderInterventionSummary();
+
+      // Check clip status
+      loadClipStatus(currentClipId);
+    }
+
+    function resetViewEmpty() {
+      currentPatientId = null;
+      currentInterventionNum = null;
+      currentClipId = null;
+      loadedVideoClipId = null;
+      video.removeAttribute('src');
+      video.load();
+      document.getElementById('intervention-summary').classList.add('hidden');
+      const testSelect = document.getElementById('select-test-type');
+      testSelect.innerHTML = '';
+      testSelect.disabled = true;
+      document.getElementById('clip-alert').classList.add('hidden');
+      document.getElementById('telemetry-card').classList.add('hidden');
+      renderPatientDropdown();
+      document.getElementById('label-dd-intervention').textContent = '-';
+      document.getElementById('label-dd-clip').textContent = '-';
+      document.getElementById('menu-dd-intervention').innerHTML = '';
+      document.getElementById('menu-dd-clip').innerHTML = '';
+      setDropdownEnabled('intervention', false);
+      setDropdownEnabled('clip', false);
+      document.getElementById('label-current-intervention').textContent = 'Intervento -';
+      document.getElementById('label-current-clip').textContent = 'Clip: -';
+      ['btn-run-analysis', 'btn-export-excel', 'btn-export-pdf', 'btn-copy-summary'].forEach(id => { document.getElementById(id).disabled = true; });
+      currentClipData = null;
+      currentStimuliData = [];
+      renderTimelineMarkers();
+      document.getElementById('kpi-total-detail').textContent = 'test denominazione';
+      document.getElementById('kpi-review-detail').textContent = '';
+      document.getElementById('badge-status').textContent = 'NESSUNA CLIP';
+      document.getElementById('label-current-patient').textContent = 'Nessun Paziente';
+      document.getElementById('kpi-total-stimuli').textContent = '-';
+      document.getElementById('kpi-error-rate').textContent = '- %';
+      document.getElementById('kpi-errors-detail').textContent = '-';
+      document.getElementById('stimuli-table-body').innerHTML = `
+        <tr><td colspan="5" class="p-6 text-center text-slateMuted font-mono">Nessun dato. Carica un batch video per iniziare.</td></tr>
+      `;
+      document.getElementById('report-subtitle').textContent = 'Tutte le clip analizzate';
+      document.getElementById('clinical-summary-text').innerHTML = `
+        <p class="text-slateMuted italic">Carica o seleziona una sessione clinica per visualizzare il report.</p>
+      `;
+    }
+
+    // ==========================================
+    // STATUS & POLLING
+    // ==========================================
+    // Pulsante Intero / Ritagliato: visibile solo se la clip ha il ritaglio usato dall'analisi
+    function renderVideoViewToggle(available) {
+      document.getElementById('video-view-toggle').classList.toggle('hidden', !available);
+      [['full', 'btn-view-full'], ['crop', 'btn-view-crop']].forEach(([view, id]) => {
+        const btn = document.getElementById(id);
+        const active = view === videoView;
+        btn.classList.toggle('bg-charcoal', active);
+        btn.classList.toggle('text-paper', active);
+        btn.classList.toggle('hover:text-charcoal', !active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+    }
+
+    // Cambia vista mantenendo il punto di riproduzione (i due video hanno gli stessi tempi)
+    function setVideoView(view) {
+      if (!currentClipId || view === videoView) return;
+      const time = video.currentTime;
+      const wasPlaying = !video.paused;
+      videoView = view;
+      renderVideoViewToggle(true);
+      video.src = `/api/video/${currentClipId}?view=${view}`;
+      video.addEventListener('loadedmetadata', () => {
+        video.currentTime = time;
+        if (wasPlaying) video.play().catch(() => {});
+      }, { once: true });
+      video.load();
+    }
+
+    async function loadClipStatus(clipId) {
+      if (pollInterval) clearInterval(pollInterval);
+
+      try {
+        const res = await fetch(`/api/status/${clipId}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        renderClipData(data);
+
+        if (data.status === 'in_corso') {
+          startPolling(clipId);
+        }
+      } catch (err) {
+        console.error('Error fetching clip status:', err);
+      }
+    }
+
+    function startPolling(clipId) {
+      if (pollInterval) clearInterval(pollInterval);
+      // La scheda riparte da zero: altrimenti mostrerebbe per un attimo i valori dell'analisi precedente
+      document.getElementById('telemetry-stage').textContent = 'Avvio';
+      document.getElementById('telemetry-percent').textContent = '0%';
+      document.getElementById('telemetry-bar-fill').style.width = '0%';
+      document.getElementById('telemetry-detail').textContent = 'Preparazione dell\'analisi...';
+      document.getElementById('telemetry-card').classList.remove('hidden');
+
+      pollInterval = setInterval(async () => {
+        try {
+          const res = await fetch(`/api/status/${clipId}`);
+          if (!res.ok) return;
+          const data = await res.json();
+          renderClipData(data);
+
+          if (data.status !== 'in_corso') {
+            clearInterval(pollInterval);
+            document.getElementById('telemetry-card').classList.add('hidden');
+            fetchLibrary(clipId);
+          }
+        } catch (e) {
+          console.error('Polling error:', e);
+        }
+      }, 1500);
+    }
+
+    function renderClipData(data) {
+      if (data.clip_id === currentClipId) {
+        if (!data.crop_available && videoView === 'crop') setVideoView('full');
+        renderVideoViewToggle(!!data.crop_available);
+      }
+      const badge = document.getElementById('badge-status');
+      const btnRun = document.getElementById('btn-run-analysis');
+      const btnStop = document.getElementById('btn-stop-analysis');
+
+      // Status Badge
+      badge.textContent = `Stato: ${data.status || 'pronto'}`.toUpperCase();
+      if (data.status === 'completato') {
+        badge.className = 'px-2.5 py-1 text-xs font-mono uppercase tracking-wider font-semibold bg-[#ECFDF3] border border-[#ABEFC6] text-[#067647]';
+        btnRun.textContent = 'Rianalizza Clip';
+        btnRun.disabled = false;
+        if (btnStop) btnStop.classList.add('hidden');
+      } else if (data.status === 'in_corso') {
+        badge.className = 'px-2.5 py-1 text-xs font-mono uppercase tracking-wider font-semibold bg-stoneBg border border-borderLine text-charcoal';
+        btnRun.textContent = 'Analisi in Corso...';
+        btnRun.disabled = true;
+        if (btnStop) {
+          btnStop.classList.remove('hidden');
+          btnStop.disabled = false;
+          btnStop.textContent = 'Interrompi';
+        }
+      } else if (data.status === 'interrotto') {
+        badge.className = 'px-2.5 py-1 text-xs font-mono uppercase tracking-wider font-semibold bg-[#FEF3F2] border border-[#FECDCA] text-[#D92D20]';
+        badge.textContent = 'STATO: INTERROTTO';
+        btnRun.textContent = 'Riavvia Analisi';
+        btnRun.disabled = false;
+        if (btnStop) btnStop.classList.add('hidden');
+      } else if (data.status === 'errore') {
+        badge.className = 'px-2.5 py-1 text-xs font-mono uppercase tracking-wider font-semibold bg-[#FEF3F2] border border-[#FECDCA] text-[#D92D20]';
+        badge.textContent = 'STATO: ERRORE';
+        btnRun.textContent = 'Riprova Analisi';
+        btnRun.disabled = false;
+        if (btnStop) btnStop.classList.add('hidden');
+      } else {
+        badge.className = 'px-2.5 py-1 text-xs font-mono uppercase tracking-wider font-semibold bg-stoneBg border border-borderLine text-slateMuted';
+        btnRun.textContent = 'Avvia Analisi Clinica';
+        btnRun.disabled = false;
+        if (btnStop) btnStop.classList.add('hidden');
+      }
+
+      // Tipo di prova: l'analisi automatica valuta solo la denominazione
+      renderTestTypeSelect(data);
+      if (data.analyzable === false && data.status !== 'in_corso') {
+        btnRun.disabled = true;
+        btnRun.textContent = 'Analisi non disponibile';
+        btnRun.title = `L'analisi automatica è disponibile solo per i test di denominazione (questa clip: ${data.test_type}).`;
+      } else {
+        btnRun.title = '';
+      }
+
+      // Avviso per analisi fallita o interrotta
+      const alertBox = document.getElementById('clip-alert');
+      if (data.status === 'errore' || data.status === 'interrotto') {
+        document.getElementById('clip-alert-title').textContent = data.status === 'errore' ? 'Analisi non riuscita' : 'Analisi interrotta';
+        document.getElementById('clip-alert-text').textContent = data.error_message || data.detail || '';
+        alertBox.classList.remove('hidden');
+      } else {
+        alertBox.classList.add('hidden');
+      }
+
+      // Telemetry updates
+      if (data.status === 'in_corso') {
+        document.getElementById('telemetry-card').classList.remove('hidden');
+        document.getElementById('telemetry-stage').textContent = data.stage || 'Elaborazione';
+        document.getElementById('telemetry-percent').textContent = `${data.progress || 0}%`;
+        document.getElementById('telemetry-bar-fill').style.width = `${data.progress || 0}%`;
+        document.getElementById('telemetry-detail').textContent = data.detail || 'In esecuzione...';
+      }
+
+      currentClipData = data;
+      renderKpis(data);
+
+      // Update clip label if filename is present
+      if (data.video_filename) {
+        document.getElementById('label-current-clip').textContent = `Clip: ${data.video_filename}`;
+        document.getElementById('label-dd-clip').textContent = data.video_filename;
+      }
+
+      // Stimuli & Table
+      currentStimuliData = data.stimuli || [];
+      renderStimuliTable();
+      renderTimelineMarkers();
+
+      renderCategories(data);
+    }
+
+    // Indicatori sui verdetti in vigore (rivisti dal clinico dove modificati)
+    function renderKpis(data) {
+      document.getElementById('kpi-total-stimuli').textContent = data.total_stimuli || 0;
+      document.getElementById('kpi-total-detail').textContent = data.discarded_count > 0
+        ? `${data.discarded_count} scartat${data.discarded_count === 1 ? 'o' : 'i'}`
+        : `test ${(data.test_type || 'denominazione').toLowerCase()}`;
+      document.getElementById('kpi-error-rate').textContent = `${data.error_percentage || 0.0}%`;
+      document.getElementById('kpi-errors-detail').textContent = `${data.errors_count || 0} errori su ${data.valid_stimuli ?? data.total_stimuli ?? 0}`
+        + (data.no_verdict_count > 0 ? ` | ${data.no_verdict_count} senza verdetto IA` : '');
+      document.getElementById('kpi-review-detail').textContent = data.edited_count > 0
+        ? `${data.edited_count} modificat${data.edited_count === 1 ? 'o' : 'i'} | IA: ${data.ai_error_percentage}%`
+        : '';
+    }
+
+    // ==========================================
+    // ERRORI PER CATEGORIA DI STIMOLO
+    // ==========================================
+    let classifyingClipId = null;
+
+    // Righe categoria: nome, barra della percentuale di errori, conteggi
+    function categoryRowsHtml(stats) {
+      return stats.map(c => `
+        <div class="items-center gap-3 py-1" style="display:grid; grid-template-columns:minmax(0,1fr) minmax(60px,140px) 4.5rem 3.5rem">
+          <span class="truncate text-charcoal">${escapeHtml(c.category)}</span>
+          <div class="h-1.5 bg-stoneBg" aria-hidden="true"><div class="h-full bg-clinicalRed" style="width:${Math.min(100, c.error_percentage)}%"></div></div>
+          <span class="font-mono font-tabular text-right whitespace-nowrap"><span class="${c.errors ? 'text-clinicalRed font-semibold' : 'text-slateMuted'}">${c.errors}</span><span class="text-slateMuted"> / ${c.stimuli}</span></span>
+          <span class="font-mono font-tabular text-right text-charcoal whitespace-nowrap">${c.error_percentage}%</span>
+        </div>`).join('');
+    }
+
+    function renderCategories(data) {
+      const body = document.getElementById('category-body');
+      const btn = document.getElementById('btn-classify');
+      const busy = classifyingClipId === currentClipId;
+      btn.disabled = busy;
+      if (data.status !== 'completato' || data.analyzable === false) {
+        btn.classList.add('hidden');
+        body.innerHTML = '<p class="text-slateMuted font-mono">Disponibile dopo l\'analisi della clip.</p>';
+        return;
+      }
+      if (!data.category_stats) {
+        btn.classList.add('hidden');
+        body.innerHTML = `
+          <div class="border border-dashed border-borderLine p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p class="text-slateMuted">Assegna a ogni stimolo una categoria (animali, frutta, indumenti…) per vedere dove si concentrano gli errori.</p>
+            <button onclick="classifyStimuliCurrentClip()" ${busy ? 'disabled' : ''} class="px-3.5 py-1.5 text-xs font-semibold bg-charcoal hover:bg-charcoalHover text-paper border border-charcoal whitespace-nowrap disabled:opacity-50">${busy ? 'Classificazione in corso…' : 'Classifica stimoli'}</button>
+          </div>`;
+        return;
+      }
+      btn.classList.remove('hidden');
+      btn.textContent = busy ? 'Classificazione…' : 'Riclassifica';
+      body.innerHTML = `
+        <div class="divide-y divide-borderLine/60">${categoryRowsHtml(data.category_stats)}</div>
+        <p class="pt-2 text-[11px] font-mono text-slateMuted">Errori su stimoli della categoria (scartati esclusi). Categorie assegnate dall'LLM in base alla descrizione dell'immagine${data.categories_generated_at ? `, il ${formatDateTime(data.categories_generated_at)}` : ''}.</p>`;
+    }
+
+    async function classifyStimuliCurrentClip() {
+      const clipId = currentClipId;
+      if (!clipId || classifyingClipId) return;
+      classifyingClipId = clipId;
+      if (currentClipData) renderCategories(currentClipData);
+      try {
+        const res = await fetch(`/api/categories/${clipId}`, { method: 'POST' });
+        const data = await res.json();
+        classifyingClipId = null;
+        if (!res.ok) {
+          showToast(data.detail || 'Classificazione degli stimoli non riuscita.', 'error');
+          if (currentClipId === clipId && currentClipData) renderCategories(currentClipData);
+          return;
+        }
+        if (currentClipId === clipId) renderClipData(data);
+        fetchLibrary(currentClipId);
+        showToast('Stimoli classificati per categoria.');
+      } catch (err) {
+        classifyingClipId = null;
+        if (currentClipId === clipId && currentClipData) renderCategories(currentClipData);
+        showToast(`Errore di rete: ${err.message}`, 'error');
+      }
+    }
+
+    function formatDateTime(iso) {
+      const d = new Date(iso);
+      if (isNaN(d)) return iso;
+      const pad = n => String(n).padStart(2, '0');
+      return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} alle ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    // ==========================================
+    // TIMELINE RENDERING & SEEKING
+    // ==========================================
+    function renderTimelineMarkers() {
+      // Remove old markers
+      const existing = timelineContainer.querySelectorAll('.timeline-tick-error, .timeline-tick-correct, .timeline-tick-unrated');
+      existing.forEach(e => e.remove());
+      hideTimelineTooltip();
+
+      const maxStimulusEnd = currentStimuliData.length > 0
+        ? Math.max(...currentStimuliData.map(s => s.t_end || 0))
+        : 1;
+      const duration = (video.duration && !isNaN(video.duration) && video.duration > 0)
+        ? video.duration
+        : maxStimulusEnd;
+
+      if (duration > 0) {
+        videoTotalDuration.textContent = formatSeconds(duration);
+      }
+
+      if (!duration || duration <= 0 || currentStimuliData.length === 0) return;
+
+      currentStimuliData.forEach(item => {
+        const leftPct = (item.t_start / duration) * 100;
+        if (leftPct < 0 || leftPct > 100) return;
+
+        const kind = verdictKind(item);
+        const tick = document.createElement('div');
+        tick.className = kind === 'error' ? 'timeline-tick-error' : (kind === 'unrated' ? 'timeline-tick-unrated' : 'timeline-tick-correct');
+        if (kind === 'discarded') tick.style.opacity = '0.3';
+        tick.style.left = `${leftPct}%`;
+
+        if (kind === 'error' || kind === 'unrated') {
+          tick.addEventListener('mouseenter', () => showTimelineTooltip(tick, item));
+          tick.addEventListener('mouseleave', hideTimelineTooltip);
+          // Click on tick jumps to stimulus
+          tick.addEventListener('click', (e) => {
+            e.stopPropagation();
+            jumpToTime(item.t_start);
+            showStimulusRow(item.item_number);
+          });
+        }
+        timelineContainer.appendChild(tick);
+      });
+    }
+
+    function showTimelineTooltip(tick, item) {
+      const tooltip = document.getElementById('timeline-tooltip');
+      const segments = parseSpeech(item.speech);
+      const response = segments ? segments.map(seg => seg.text).join(' ') : 'Silenzio (nessuna risposta vocale)';
+      tooltip.innerHTML = `
+        <div class="text-[#A4A299]">${formatSeconds(item.t_start)} - ${formatSeconds(item.t_end)} | Stimolo #${item.item_number} | ${escapeHtml(verdictLabel(item))}</div>
+        <div class="mt-1">Mostrato: ${escapeHtml(truncateText(item.description, 140))}</div>
+        <div class="mt-1">Risposta: ${escapeHtml(truncateText(response, 140))}</div>
+      `;
+      tooltip.classList.add('visible');
+
+      const rect = tick.getBoundingClientRect();
+      const tipRect = tooltip.getBoundingClientRect();
+      const margin = 8;
+      const left = Math.min(Math.max(margin, rect.left + rect.width / 2 - tipRect.width / 2), window.innerWidth - tipRect.width - margin);
+      const top = rect.top - tipRect.height - margin >= margin ? rect.top - tipRect.height - margin : rect.bottom + margin;
+      tooltip.style.left = `${left}px`;
+      tooltip.style.top = `${top}px`;
+    }
+
+    function hideTimelineTooltip() {
+      document.getElementById('timeline-tooltip').classList.remove('visible');
+    }
+
+    function onTimelineClicked(e) {
+      const rect = timelineContainer.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const ratio = Math.max(0, Math.min(1, clickX / rect.width));
+      const targetTime = ratio * (video.duration || 0);
+      jumpToTime(targetTime);
+    }
+
+    function jumpToTime(seconds) {
+      if (isNaN(seconds) || seconds < 0) return;
+      video.currentTime = seconds;
+      video.play().catch(() => {});
+    }
+
+    function updatePlayhead() {
+      const duration = video.duration || 1;
+      const curr = video.currentTime || 0;
+      const pct = (curr / duration) * 100;
+      timelinePlayhead.style.left = `${Math.min(100, Math.max(0, pct))}%`;
+      videoCurrentTime.textContent = formatSeconds(curr);
+    }
+
+    function formatSeconds(secs) {
+      if (isNaN(secs)) return '00:00';
+      const m = Math.floor(secs / 60);
+      const s = Math.floor(secs % 60);
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    // ==========================================
+    // STIMULI TABLE & FILTERING
+    // ==========================================
+    function setStimuliFilter(type) {
+      currentFilter = type;
+      ['all', 'errors', 'edited'].forEach(name => {
+        document.getElementById(`filter-${name}`).className = name === type
+          ? 'px-2.5 py-1 bg-charcoal text-paper border border-charcoal'
+          : 'px-2.5 py-1 bg-stoneBg text-slateMuted border border-borderLine hover:text-charcoal';
+      });
+      renderStimuliTable();
+    }
+
+    function renderStimuliTable() {
+      const tbody = document.getElementById('stimuli-table-body');
+      tbody.innerHTML = '';
+
+      document.getElementById('count-all').textContent = currentStimuliData.length;
+      document.getElementById('count-errors').textContent = currentStimuliData.filter(s => s.is_error).length;
+      document.getElementById('count-edited').textContent = currentStimuliData.filter(s => s.edited).length;
+
+      const filtered = currentFilter === 'errors'
+        ? currentStimuliData.filter(s => s.is_error)
+        : currentFilter === 'edited'
+          ? currentStimuliData.filter(s => s.edited)
+          : currentStimuliData;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="p-6 text-center text-slateMuted font-mono">
+              ${{errors: 'Nessun errore rilevato in questa clip.', edited: 'Nessun verdetto modificato.'}[currentFilter] || 'Nessuno stimolo disponibile.'}
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      const reviewEnabled = currentClipData?.status === 'completato';
+
+      filtered.forEach(it => {
+        const tr = document.createElement('tr');
+        tr.className = `cursor-pointer transition-colors ${it.is_error ? 'bg-clinicalRedBg hover:bg-[#FDE8E8]' : 'hover:bg-stoneBg'}${it.discarded ? ' text-slateMuted' : ''}`;
+        tr.dataset.item = it.item_number;
+        tr.onclick = () => jumpToTime(it.t_start);
+
+        const kind = verdictKind(it);
+        const badgeClass = {
+          error: 'text-clinicalRed font-bold',
+          correct: 'text-[#067647]',
+          unrated: 'text-slateMuted',
+          discarded: 'text-slateMuted line-through'
+        }[kind];
+        const label = it.discarded ? 'Scartato' : it.verdict;
+        const noVerdict = it.no_ai_verdict && !it.edited;
+        const noVerdictTitle = "L'LLM non ha dato un verdetto per questa scena: conta come errore finché non la rivedi.";
+
+        const segments = parseSpeech(it.speech);
+        const speechHtml = segments
+          ? segments.map(seg => `<div><span class="font-mono font-tabular text-[10px] text-slateMuted mr-1.5">${escapeHtml(seg.time)}</span>${escapeHtml(seg.text)}</div>`).join('')
+          : '<span class="text-slateMuted italic">Silenzio (nessuna risposta vocale)</span>';
+
+        tr.innerHTML = `
+          <td class="p-2.5 text-center font-mono text-slateMuted align-top">${it.item_number}</td>
+          <td class="p-2.5 text-center font-mono font-tabular text-charcoal font-semibold whitespace-nowrap align-top">${formatSeconds(it.t_start)} - ${formatSeconds(it.t_end)}</td>
+          <td class="p-2.5 align-top ${it.discarded ? '' : 'text-charcoal'}">${it.category ? `<div class="mb-0.5 font-mono text-[10px] uppercase tracking-wide text-slateMuted">${escapeHtml(it.object_name || '')}${it.object_name ? ' · ' : ''}${escapeHtml(it.category)}</div>` : ''}<div class="line-clamp-3" title="${escapeHtml(it.description)}">${escapeHtml(it.description)}</div></td>
+          <td class="p-2.5 align-top space-y-0.5 ${it.discarded ? '' : 'text-charcoal'}">${speechHtml}</td>
+          <td class="p-2.5 text-center align-top whitespace-nowrap">
+            <button type="button" class="verdict-btn inline-flex flex-row flex-nowrap items-center gap-1 whitespace-nowrap px-1.5 py-0.5 font-mono border border-transparent ${reviewEnabled ? 'hover:border-borderLine hover:bg-white' : 'cursor-default'} ${badgeClass}"
+              aria-haspopup="menu" aria-label="Verdetto stimolo ${it.item_number}: ${escapeHtml(verdictLabel(it))}. Modifica" ${reviewEnabled ? '' : 'disabled'}${noVerdict ? ` title="${noVerdictTitle}"` : ''}>
+              <span>${escapeHtml(label)}</span>${reviewEnabled ? '<svg class="w-3 h-3 shrink-0 text-slateMuted" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>' : ''}
+            </button>
+            ${noVerdict ? `<div class="mt-0.5 text-[10px] font-mono text-clinicalRed" title="${noVerdictTitle}">nessun verdetto IA</div>` : ''}
+            ${it.edited ? `<div class="mt-0.5 text-[10px] font-mono text-slateMuted" title="Verdetto modificato dal clinico. Verdetto dell'IA: ${escapeHtml(aiVerdictLabel(it))}">✎ IA: ${escapeHtml(aiVerdictLabel(it))}</div>` : ''}
+          </td>
+        `;
+        if (reviewEnabled) {
+          tr.querySelector('.verdict-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleVerdictMenu(e.currentTarget, it);
+          });
+        }
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Porta in vista la riga dello stimolo cliccato sulla timeline e la evidenzia per un attimo
+    function showStimulusRow(itemNumber) {
+      let row = document.querySelector(`#stimuli-table-body tr[data-item="${itemNumber}"]`);
+      if (!row) {
+        setStimuliFilter('all');
+        row = document.querySelector(`#stimuli-table-body tr[data-item="${itemNumber}"]`);
+      }
+      if (!row) return;
+      const container = document.getElementById('stimuli-table-scroll');
+      const header = container.querySelector('thead').offsetHeight;
+      container.scrollTop = row.offsetTop - header - (container.clientHeight - header - row.offsetHeight) / 2;
+      row.classList.remove('row-flash');
+      void row.offsetWidth;
+      row.classList.add('row-flash');
+    }
+
+    // ==========================================
+    // PIPELINE EXECUTION & EXPORT
+    // ==========================================
+    // ==========================================
+    // REVISIONE DEI VERDETTI DA PARTE DEL CLINICO
+    // ==========================================
+    let verdictMenuItem = null;
+    let verdictMenuAnchor = null;
+
+    function toggleVerdictMenu(button, item) {
+      if (verdictMenuItem === item.item_number) {
+        closeVerdictMenu();
+        return;
+      }
+      const menu = document.getElementById('verdict-menu');
+      const current = item.discarded ? 'Scartato' : item.verdict;
+      const options = [
+        ['Corretto', 'Corretto'],
+        ['Errato', 'Errato'],
+        ['Scartato', 'Scarta stimolo']
+      ];
+      menu.innerHTML = `
+        <div class="px-3 py-1.5 text-[10px] uppercase tracking-wider text-slateMuted border-b border-borderLine">Stimolo #${item.item_number}</div>
+        ${options.map(([value, label]) => `
+          <button type="button" role="menuitemradio" aria-checked="${current === value}" data-verdict="${value}"
+            class="w-full flex items-center justify-between gap-3 px-3 py-1.5 text-left hover:bg-stoneBg focus:bg-stoneBg focus:outline-none ${value === 'Errato' ? 'text-clinicalRed' : 'text-charcoal'}">
+            <span>${label}</span>${current === value ? '<span aria-hidden="true">✓</span>' : ''}
+          </button>`).join('')}
+        ${item.edited ? `
+          <div class="border-t border-borderLine my-1"></div>
+          <button type="button" role="menuitem" data-verdict=""
+            class="w-full px-3 py-1.5 text-left text-slateMuted hover:bg-stoneBg hover:text-charcoal focus:bg-stoneBg focus:outline-none">Ripristina verdetto IA (${escapeHtml(aiVerdictLabel(item))})</button>` : ''}
+      `;
+      menu.querySelectorAll('button[data-verdict]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeVerdictMenu();
+          const verdict = btn.dataset.verdict || null;
+          if (verdict !== current || verdict === null) setClinicianVerdict(item.item_number, verdict);
+        });
+      });
+
+      menu.classList.remove('hidden');
+      const rect = button.getBoundingClientRect();
+      const menuRect = menu.getBoundingClientRect();
+      const margin = 8;
+      const left = Math.min(Math.max(margin, rect.right - menuRect.width), window.innerWidth - menuRect.width - margin);
+      const top = rect.bottom + 4 + menuRect.height <= window.innerHeight - margin ? rect.bottom + 4 : rect.top - menuRect.height - 4;
+      menu.style.left = `${left}px`;
+      menu.style.top = `${top}px`;
+      verdictMenuItem = item.item_number;
+      verdictMenuAnchor = { button, top: rect.top, left: rect.left };
+      (menu.querySelector('button[aria-checked="true"]') || menu.querySelector('button'))?.focus();
+    }
+
+    // Il menu è posizionato sulla viewport: se lo scroll sposta il pulsante, si chiude invece di staccarsene
+    window.addEventListener('scroll', () => {
+      if (verdictMenuItem === null) return;
+      const rect = verdictMenuAnchor.button.getBoundingClientRect();
+      if (Math.abs(rect.top - verdictMenuAnchor.top) > 2 || Math.abs(rect.left - verdictMenuAnchor.left) > 2) closeVerdictMenu();
+    }, true);
+
+    function closeVerdictMenu() {
+      document.getElementById('verdict-menu').classList.add('hidden');
+      verdictMenuItem = null;
+      verdictMenuAnchor = null;
+    }
+
+    async function setClinicianVerdict(itemNumber, verdict) {
+      const clipId = currentClipId;
+      try {
+        const res = await fetch(`/api/verdict/${clipId}`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ item_number: itemNumber, verdict })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.detail || 'Modifica del verdetto non riuscita.', 'error');
+          return;
+        }
+        if (currentClipId === clipId) renderClipData(data);
+        fetchLibrary(currentClipId);
+      } catch (err) {
+        showToast(`Errore di rete: ${err.message}`, 'error');
+      }
+    }
+
+    // Finestra di conferma per azioni distruttive. requireText: testo da digitare per abilitare la conferma.
+    function openConfirmModal({ title, html, confirmLabel, requireText = null, onConfirm }) {
+      document.getElementById('modal-confirm-title').textContent = title;
+      document.getElementById('modal-confirm-text').innerHTML = html;
+      const btn = document.getElementById('btn-confirm-action');
+      btn.textContent = confirmLabel;
+      const wrap = document.getElementById('modal-confirm-input-wrap');
+      const input = document.getElementById('modal-confirm-input');
+      input.value = '';
+      wrap.classList.toggle('hidden', !requireText);
+      if (requireText) {
+        document.getElementById('modal-confirm-input-label').textContent = `Per confermare, scrivi il nome del paziente: ${requireText}`;
+        btn.disabled = true;
+        input.oninput = () => { btn.disabled = input.value.trim() !== requireText; };
+        input.onkeydown = (e) => { if (e.key === 'Enter' && !btn.disabled) btn.click(); };
+      } else {
+        btn.disabled = false;
+      }
+      btn.onclick = () => {
+        closeConfirmModal();
+        onConfirm();
+      };
+      document.getElementById('modal-confirm').classList.remove('hidden');
+      (requireText ? input : btn).focus();
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('modal-confirm').classList.add('hidden');
+    }
+
+    // ==========================================
+    // TIPO DI PROVA
+    // ==========================================
+    function fillTestTypeOptions(select, selected) {
+      select.innerHTML = testTypes.map(t => `<option value="${escapeHtml(t)}"${t === selected ? ' selected' : ''}>${escapeHtml(t)}</option>`).join('');
+    }
+
+    function renderTestTypeSelect(data) {
+      const select = document.getElementById('select-test-type');
+      fillTestTypeOptions(select, data.test_type);
+      select.disabled = !data.test_type || data.status === 'in_corso';
+    }
+
+    async function setTestTypeCurrentClip(testType) {
+      const clipId = currentClipId;
+      if (!clipId) return;
+      try {
+        const res = await fetch(`/api/test-type/${clipId}`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ test_type: testType })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.detail || 'Modifica del tipo di prova non riuscita.', 'error');
+          if (currentClipData) renderTestTypeSelect(currentClipData);
+          return;
+        }
+        await fetchLibrary(clipId);
+        showToast(`Tipo di prova: ${testType}.`);
+      } catch (err) {
+        showToast(`Errore di rete: ${err.message}`, 'error');
+      }
+    }
+
+    // ==========================================
+    // ELIMINAZIONE DI CLIP, INTERVENTO, PAZIENTE
+    // ==========================================
+    function currentSelection() {
+      const patient = libraryData.find(p => p.patient_id === currentPatientId);
+      const intervention = patient?.interventions?.find(i => String(i.intervention_number) === String(currentInterventionNum));
+      const clip = intervention?.clips?.find(c => c.clip_id === currentClipId);
+      return { patient, intervention, clip };
+    }
+
+    function countLabel(n, singular, plural) {
+      return `${n} ${n === 1 ? singular : plural}`;
+    }
+
+    // Cestino accanto a ogni voce delle tendine Paziente, Intervento e Clip
+    const TRASH_ICON = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>';
+
+    function addDeleteButton(item, label, onDelete) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'p-1 -my-1 text-slateMuted/60 hover:text-[#D92D20] hover:bg-[#FEF3F2] focus:text-[#D92D20] focus:outline-none flex-shrink-0';
+      btn.title = label;
+      btn.setAttribute('aria-label', label);
+      btn.innerHTML = TRASH_ICON;
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        closeAllDropdowns();
+        onDelete();
+      };
+      item.appendChild(btn);
+    }
+
+    const LOST_DATA_NOTE = 'Video, analisi, verdetti modificati e report vengono eliminati definitivamente.';
+
+    function confirmDeleteClip(clip) {
+      openConfirmModal({
+        title: 'Eliminare la clip?',
+        html: `Verrà eliminata la clip <strong>${escapeHtml(clip.filename)}</strong>. ${LOST_DATA_NOTE}`,
+        confirmLabel: 'Elimina clip',
+        onConfirm: () => deleteFromLibrary(`/api/clip/${encodeURIComponent(clip.clip_id)}`, 'Clip eliminata.')
+      });
+    }
+
+    function confirmDeleteIntervention(patient, intervention) {
+      openConfirmModal({
+        title: 'Eliminare l\'intervento?',
+        html: `Verrà eliminato l'<strong>intervento ${escapeHtml(intervention.intervention_number)}</strong> di ${escapeHtml(patient.patient_name)} con tutte le sue <strong>${countLabel(intervention.clips.length, 'clip', 'clip')}</strong>. ${LOST_DATA_NOTE}`,
+        confirmLabel: 'Elimina intervento',
+        onConfirm: () => deleteFromLibrary(`/api/intervention/${encodeURIComponent(patient.patient_id)}/${encodeURIComponent(intervention.intervention_id)}`, 'Intervento eliminato.')
+      });
+    }
+
+    function confirmDeletePatient(patient, clipCount) {
+      openConfirmModal({
+        title: 'Eliminare il paziente?',
+        html: `Verrà eliminato il paziente <strong>${escapeHtml(patient.patient_name)}</strong> con <strong>${countLabel(patient.interventions.length, 'intervento', 'interventi')}</strong> e <strong>${countLabel(clipCount, 'clip', 'clip')}</strong>. ${LOST_DATA_NOTE}`,
+        confirmLabel: 'Elimina paziente',
+        requireText: patient.patient_name,
+        onConfirm: () => deleteFromLibrary(`/api/patient/${encodeURIComponent(patient.patient_id)}`, 'Paziente eliminato.')
+      });
+    }
+
+    async function deleteFromLibrary(url, doneMessage) {
+      try {
+        const res = await fetch(url, { method: 'DELETE' });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.detail || 'Eliminazione non riuscita.', 'error');
+          return;
+        }
+        if (pollInterval) clearInterval(pollInterval);
+        await fetchLibrary();
+        showToast(doneMessage);
+      } catch (err) {
+        showToast(`Errore di rete: ${err.message}`, 'error');
+      }
+    }
+
+    // ==========================================
+    // RIEPILOGO INTERVENTO
+    // ==========================================
+    let summaryCollapsed = false;
+    try { summaryCollapsed = localStorage.getItem('interventionSummaryCollapsed') === '1'; } catch (e) {}
+
+    function toggleInterventionSummary() {
+      summaryCollapsed = !summaryCollapsed;
+      try { localStorage.setItem('interventionSummaryCollapsed', summaryCollapsed ? '1' : '0'); } catch (e) {}
+      renderInterventionSummary();
+    }
+
+    const CLIP_STATUS = {
+      completato: { label: 'Analizzata', cls: 'bg-[#ECFDF3] border-[#ABEFC6] text-[#067647]' },
+      in_corso: { label: 'In corso', cls: 'bg-stoneBg border-borderLine text-charcoal' },
+      interrotto: { label: 'Interrotta', cls: 'bg-[#FEF3F2] border-[#FECDCA] text-[#D92D20]' },
+      errore: { label: 'Errore', cls: 'bg-[#FEF3F2] border-[#FECDCA] text-[#D92D20]' }
+    };
+    const CLIP_STATUS_TODO = { label: 'Da analizzare', cls: 'bg-white border-borderLine text-slateMuted' };
+
+    function pill(state) {
+      return `<span class="inline-block px-1.5 py-0.5 text-[10px] uppercase font-mono font-semibold border ${state.cls}">${state.label}</span>`;
+    }
+
+    // Barra orizzontale a segmenti (errori / corretti), con 2px di stacco tra i segmenti
+    function stackedBar(parts, total, height = 'h-2') {
+      if (!total) return `<div class="${height} bg-stoneBg border border-borderLine"></div>`;
+      return `<div class="flex ${height} gap-[2px]" aria-hidden="true">${parts
+        .filter(p => p.value > 0)
+        .map(p => `<div class="${p.cls}" style="width:${p.value / total * 100}%" title="${p.title}"></div>`).join('')}</div>`;
+    }
+
+    // Come test_type_from_filename del server: tipo di prova suggerito dal nome ("paziente_denominazione_1.mp4" -> "Denominazione")
+    function testTypeFromFilename(filename) {
+      const name = String(filename || '').toLowerCase();
+      return testTypes.slice(0, -1).find(t => name.includes(t.toLowerCase())) || 'Altro';
+    }
+
+    function summaryTile(label, value, detail, extra = '') {
+      return `
+        <div class="border border-borderLine p-3 flex flex-col gap-2 min-w-0">
+          <span class="text-[11px] font-mono uppercase tracking-wider text-slateMuted font-semibold truncate">${label}</span>
+          <span class="text-3xl font-mono font-bold text-charcoal font-tabular leading-none">${value}</span>
+          ${extra}
+          <span class="text-[11px] font-mono text-slateMuted">${detail}</span>
+        </div>`;
+    }
+
+    function renderInterventionSummary() {
+      const section = document.getElementById('intervention-summary');
+      const { patient, intervention } = currentSelection();
+      renderInterventionReport();
+      if (!intervention || !intervention.clips.length) {
+        section.classList.add('hidden');
+        return;
+      }
+      section.classList.remove('hidden');
+      // Valori di ripiego per una libreria servita da un server non aggiornato
+      const clips = intervention.clips.map(c => ({
+        ...c,
+        test_type: c.test_type || testTypeFromFilename(c.filename),
+        valid_stimuli: c.valid_stimuli ?? c.total_stimuli ?? 0,
+        discarded_count: c.discarded_count || 0,
+        edited_count: c.edited_count || 0,
+        correct_count: c.correct_count ?? Math.max(0, (c.total_stimuli || 0) - (c.errors_count || 0)),
+        no_verdict_count: c.no_verdict_count || 0
+      }));
+      const analyzed = clips.filter(c => c.status === 'completato');
+      const btnExport = document.getElementById('btn-export-excel');
+      btnExport.disabled = !analyzed.some(c => c.test_type === 'Denominazione');
+      btnExport.title = btnExport.disabled ? 'Nessuna clip di denominazione analizzata in questo intervento.' : '';
+
+      document.getElementById('intervention-summary-title').textContent = `Riepilogo intervento ${intervention.intervention_number} | ${patient.patient_name}`;
+      const notAnalyzed = clips.length - analyzed.length;
+      const counts = [countLabel(clips.length, 'clip', 'clip')];
+      if (notAnalyzed) counts.push(`${notAnalyzed} da analizzare`);
+      document.getElementById('intervention-summary-counts').textContent = counts.join(' | ');
+
+      document.getElementById('summary-chevron').style.transform = summaryCollapsed ? 'rotate(-90deg)' : '';
+      document.getElementById('btn-toggle-summary').setAttribute('aria-expanded', String(!summaryCollapsed));
+      document.getElementById('intervention-summary-body').classList.toggle('hidden', summaryCollapsed);
+
+      // Una scheda per tipo di prova: stimoli sommati sulle clip analizzate
+      const byTest = new Map();
+      clips.forEach(c => {
+        if (!byTest.has(c.test_type)) byTest.set(c.test_type, { clips: 0, analyzed: 0, valid: 0, errors: 0, correct: 0, noVerdict: 0 });
+        const t = byTest.get(c.test_type);
+        t.clips += 1;
+        if (c.status !== 'completato') return;
+        t.analyzed += 1;
+        t.valid += c.valid_stimuli;
+        t.errors += c.errors_count;
+        t.correct += c.correct_count;
+        t.noVerdict += c.no_verdict_count;
+      });
+      const testTiles = [...byTest.entries()].map(([name, t]) => {
+        const bar = stackedBar([
+          { value: t.errors, cls: 'bg-clinicalRed', title: `${t.errors} errori` },
+          { value: t.correct, cls: 'bg-[#12B76A]', title: `${t.correct} corretti` }
+        ], t.valid);
+        const detail = t.analyzed
+          ? `<span class="text-clinicalRed font-semibold">${t.errors} errori</span> | ${t.correct} corretti${t.noVerdict ? ` | ${t.noVerdict} errori senza verdetto IA` : ''}`
+          : 'nessuna clip analizzata';
+        return summaryTile(`Errori | ${escapeHtml(name)}`, t.valid ? `${(t.errors / t.valid * 100).toFixed(1)}%` : '-', detail, bar);
+      });
+
+      // Avanzamento: un segmento per clip, pieno se analizzata
+      const progress = `<div class="flex h-2 gap-[2px]" aria-hidden="true">${clips.map(c =>
+        `<div class="flex-1 ${c.status === 'completato' ? 'bg-charcoal' : c.status === 'in_corso' ? 'bg-slateMuted animate-pulse' : 'bg-stoneBg border border-borderLine'}"></div>`).join('')}</div>`;
+      const validTotal = analyzed.reduce((n, c) => n + c.valid_stimuli, 0);
+      const discardedTotal = analyzed.reduce((n, c) => n + c.discarded_count, 0);
+      const editedTotal = analyzed.reduce((n, c) => n + c.edited_count, 0);
+      const reviewDetail = [discardedTotal ? `${discardedTotal} scartat${discardedTotal === 1 ? 'o' : 'i'}` : '', editedTotal ? `${countLabel(editedTotal, 'verdetto modificato', 'verdetti modificati')}` : '']
+        .filter(Boolean).join(' | ') || 'nessuna modifica del clinico';
+
+      document.getElementById('intervention-summary-tests').innerHTML = [
+        ...testTiles,
+        summaryTile('Clip analizzate', `${analyzed.length}<span class="text-lg text-slateMuted">/${clips.length}</span>`, notAnalyzed ? `${notAnalyzed} da analizzare` : 'tutte analizzate', progress),
+        summaryTile('Stimoli valutati', validTotal, reviewDetail)
+      ].join('');
+
+      // Errori per categoria sommati sulle clip di denominazione analizzate e classificate
+      const catBox = document.getElementById('intervention-summary-categories');
+      const naming = analyzed.filter(c => c.test_type === 'Denominazione');
+      const classified = naming.filter(c => c.category_counts);
+      if (classified.length) {
+        const totals = {};
+        classified.forEach(c => Object.entries(c.category_counts).forEach(([cat, [n, e]]) => {
+          totals[cat] = totals[cat] || [0, 0];
+          totals[cat][0] += n;
+          totals[cat][1] += e;
+        }));
+        const stats = Object.entries(totals)
+          .sort((a, b) => stimulusCategories.indexOf(a[0]) - stimulusCategories.indexOf(b[0]))
+          .map(([category, [n, e]]) => ({ category, stimuli: n, errors: e, error_percentage: Math.round(e / n * 1000) / 10 }));
+        catBox.innerHTML = `
+          <div class="flex items-baseline justify-between gap-2">
+            <span class="text-[11px] font-mono uppercase tracking-wider text-slateMuted font-semibold">Errori per categoria</span>
+            <span class="text-[11px] font-mono text-slateMuted">${classified.length} di ${countLabel(naming.length, 'clip analizzata', 'clip analizzate')} classificat${classified.length === 1 ? 'a' : 'e'}</span>
+          </div>
+          <div class="text-xs divide-y divide-borderLine/60">${categoryRowsHtml(stats)}</div>`;
+        catBox.classList.remove('hidden');
+      } else {
+        catBox.classList.add('hidden');
+      }
+
+      const tbody = document.getElementById('intervention-summary-clips');
+      tbody.innerHTML = '';
+      clips.forEach(c => {
+        const done = c.status === 'completato';
+        const isCurrent = c.clip_id === currentClipId;
+        const tr = document.createElement('tr');
+        tr.className = `cursor-pointer hover:bg-stoneBg ${isCurrent ? 'bg-[#FAF9F5]' : ''}`;
+        if (isCurrent) tr.setAttribute('aria-current', 'true');
+        const rate = done ? `
+          <div class="flex items-center justify-end gap-2">
+            <div class="w-20 h-1.5 bg-stoneBg" aria-hidden="true"><div class="h-full bg-clinicalRed" style="width:${Math.min(100, c.error_percentage)}%"></div></div>
+            <span class="w-12 text-right font-tabular">${c.error_percentage}%</span>
+          </div>` : '<span class="text-slateMuted">-</span>';
+        tr.innerHTML = `
+          <td class="p-2.5 max-w-[260px] truncate ${isCurrent ? 'font-bold text-charcoal shadow-[inset_3px_0_0_#141413]' : 'text-charcoal'}" title="${escapeHtml(c.filename)}">${escapeHtml(c.filename)}</td>
+          <td class="p-2.5 text-slateMuted">${escapeHtml(c.test_type)}</td>
+          <td class="p-2.5">${pill(CLIP_STATUS[c.status] || CLIP_STATUS_TODO)}</td>
+          <td class="p-2.5 text-right font-tabular">${done ? c.valid_stimuli + (c.discarded_count ? `<span class="text-slateMuted">/${c.total_stimuli}</span>` : '') : '<span class="text-slateMuted">-</span>'}</td>
+          <td class="p-2.5 text-right font-tabular ${done && c.errors_count ? 'text-clinicalRed font-semibold' : ''}">${done ? c.errors_count : '<span class="text-slateMuted">-</span>'}</td>
+          <td class="p-2.5 text-right">${rate}</td>
+          <td class="p-2.5">${done && c.edited_count ? `<span class="text-slateMuted" title="Verdetti modificati dal clinico">✎ ${c.edited_count}</span>` : '<span class="text-slateMuted">-</span>'}</td>
+        `;
+        tr.onclick = () => {
+          if (c.clip_id !== currentClipId) renderClipDropdown(c.clip_id);
+        };
+        tbody.appendChild(tr);
+      });
+    }
+
+    // ==========================================
+    // REPORT DELL'INTERVENTO
+    // Numeri ed errori per categoria calcolati dal server (intervention.report della libreria);
+    // l'LLM scrive solo le note sulla trascrizione di ogni clip, a fine analisi.
+    // ==========================================
+    function reportRow(label, value, cls = 'text-charcoal') {
+      return `
+        <div class="flex items-baseline justify-between gap-3 py-1.5">
+          <span class="font-sans text-sm text-charcoal">${label}</span>
+          <span class="font-mono font-tabular text-sm ${cls}">${value}</span>
+        </div>`;
+    }
+
+    function renderInterventionReport() {
+      const body = document.getElementById('clinical-summary-text');
+      const btnPdf = document.getElementById('btn-export-pdf');
+      const btnCopy = document.getElementById('btn-copy-summary');
+      const { patient, intervention } = currentSelection();
+      const r = intervention && intervention.report;
+      document.getElementById('report-subtitle').textContent = intervention
+        ? `${patient.patient_name} | Intervento ${intervention.intervention_number}` : 'Tutte le clip analizzate';
+      btnPdf.disabled = btnCopy.disabled = !(r && r.analyzed);
+
+      if (!r || !r.analyzed) {
+        body.innerHTML = `<p class="text-slateMuted italic">Il report dell'intervento si compone quando almeno una clip di denominazione è analizzata.</p>`;
+        return;
+      }
+
+      // Le note si generano a fine analisi; se mancano (LLM non raggiungibile in quel momento) si riprova qui, una volta
+      const key = `${patient.patient_id}/${intervention.intervention_id}`;
+      const generating = notesGeneratingKey === key;
+      if (r.notes_pending && !generating && !notesAttempted.has(key)) generateMissingNotes(patient, intervention);
+
+      // Note sulla trascrizione
+      const withNotes = r.notes.filter(n => n.notes && n.notes.length);
+      const without = r.notes.filter(n => n.notes && !n.notes.length);
+      const pending = r.notes.filter(n => !n.notes);
+      const notesHtml = [
+        ...withNotes.map(n => `
+          <p class="!mb-1 font-mono text-xs font-semibold text-charcoal">${escapeHtml(n.filename)}</p>
+          <ul>${n.notes.map(t => `<li>${escapeHtml(t)}</li>`).join('')}</ul>`),
+        without.length ? `<p>${withNotes.length
+          ? `Nessuna criticità evidente nelle altre clip (${without.map(n => escapeHtml(n.filename)).join(', ')}).`
+          : 'Nessuna criticità evidente nelle trascrizioni delle clip analizzate.'}</p>` : '',
+        pending.length ? `<p class="text-xs font-mono text-slateMuted">${notesGeneratingKey === key ? 'Note in generazione' : 'Note non disponibili'} per: ${pending.map(n => escapeHtml(n.filename)).join(', ')}.</p>` : ''
+      ].join('');
+
+      const review = [`${countLabel(r.edited, 'verdetto modificato', 'verdetti modificati')} dal clinico`];
+      if (r.discarded) review.push(`${r.discarded} stimol${r.discarded === 1 ? 'o scartato' : 'i scartati'} ed esclus${r.discarded === 1 ? 'o' : 'i'}`);
+
+      body.innerHTML = `
+        <p><strong>Paziente:</strong> ${escapeHtml(r.patient_name || patient.patient_name)} | <strong>Intervento:</strong> ${escapeHtml(String(r.intervention_number || intervention.intervention_number))}</p>
+        <h3>Clip</h3>
+        <div class="divide-y divide-borderLine/60 mb-4">
+          ${reportRow('Clip totali dell\'intervento', r.clips_total)}
+          ${reportRow('Clip di denominazione', r.clips)}
+          ${reportRow('Clip di denominazione analizzate', r.analyzed)}
+        </div>
+        <h3>Stimoli ed errori</h3>
+        <div class="divide-y divide-borderLine/60">
+          ${reportRow('Stimoli valutati', r.stimuli)}
+          ${reportRow('Errori', r.errors, r.errors ? 'text-clinicalRed font-semibold' : 'text-charcoal')}
+          ${reportRow('Percentuale di errori', `${r.error_percentage}%`)}
+        </div>
+        <p class="pt-1 text-[11px] font-mono text-slateMuted">Verdetti in vigore: ${review.join('; ')}.</p>
+        <h3>Errori per categoria</h3>
+        ${r.categories.length
+          ? `<div class="text-xs divide-y divide-borderLine/60 font-sans">${categoryRowsHtml(r.categories)}</div>`
+          : '<p class="text-slateMuted">Nessuna clip classificata per categoria.</p>'}
+        ${r.categories_pending ? `<p class="pt-1 text-[11px] font-mono text-slateMuted">Categorie disponibili per ${r.categories_classified} clip su ${r.analyzed}: le altre non sono incluse finché non vengono classificate (Classifica stimoli nella clip).</p>` : ''}
+        <h3>Note dalla trascrizione</h3>
+        ${notesHtml}
+        <p class="pt-3 text-[11px] font-mono text-slateMuted">Numeri e categorie calcolati dalla plancia; le note sono scritte da un LLM dalla trascrizione automatica e vanno verificate sul video.</p>`;
+    }
+
+    // Note mancanti di un intervento, generate in automatico all'apertura (un tentativo per sessione della pagina)
+    async function generateMissingNotes(patient, intervention) {
+      const key = `${patient.patient_id}/${intervention.intervention_id}`;
+      notesAttempted.add(key);
+      notesGeneratingKey = key;
+      try {
+        const res = await fetch(`/api/intervention-report/${encodeURIComponent(patient.patient_id)}/${encodeURIComponent(intervention.intervention_id)}`, { method: 'POST' });
+        if (!res.ok) console.warn('Note sulla trascrizione non generate:', (await res.json()).detail);
+      } catch (err) {
+        console.warn('Note sulla trascrizione non generate:', err.message);
+      }
+      notesGeneratingKey = null;
+      await fetchLibrary(currentClipId);
+    }
+
+    async function runAnalysisCurrentClip(confirmed = false) {
+      if (!currentClipId) return;
+
+      const btnRun = document.getElementById('btn-run-analysis');
+      const isRerun = btnRun && (btnRun.textContent.includes('Rianalizza') || btnRun.textContent.includes('Riavvia') || btnRun.textContent.includes('Riprova'));
+
+      // Una nuova analisi cancella la revisione del clinico: chiedere conferma
+      const edited = currentClipData?.edited_count || 0;
+      if (isRerun && !confirmed && edited > 0) {
+        openConfirmModal({
+          title: 'Rianalizzare la clip?',
+          html: `La clip viene analizzata di nuovo da zero (trascrizione, scene e valutazione), quindi richiede qualche minuto. Verranno persi <strong>${edited} verdett${edited === 1 ? 'o modificato' : 'i modificati'}</strong> dal clinico, le categorie degli stimoli e le note sulla trascrizione della clip.`,
+          confirmLabel: 'Rianalizza',
+          onConfirm: () => runAnalysisCurrentClip(true)
+        });
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/run/${currentClipId}`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          // Una nuova analisi riparte sempre da zero: trascrizione, scene e valutazione
+          // (senza force_fresh la pipeline riuserebbe trascrizione e scene già salvate)
+          body: JSON.stringify({
+            force_rerun: isRerun,
+            force_fresh: isRerun
+          })
+        });
+        if (res.ok) {
+          startPolling(currentClipId);
+        } else {
+          const err = await res.json();
+          showToast(`Errore avvio analisi: ${err.detail || 'Errore server'}`, 'error');
+        }
+      } catch (err) {
+        showToast(`Errore di rete: ${err.message}`, 'error');
+      }
+    }
+
+    async function stopAnalysisCurrentClip() {
+      if (!currentClipId) return;
+      const btnStop = document.getElementById('btn-stop-analysis');
+      if (btnStop) {
+        btnStop.disabled = true;
+        btnStop.textContent = 'Interruzione...';
+      }
+
+      try {
+        const res = await fetch(`/api/stop/${currentClipId}`, {
+          method: 'POST'
+        });
+        if (res.ok) {
+          const statusRes = await fetch(`/api/status/${currentClipId}`);
+          if (statusRes.ok) {
+            const data = await statusRes.json();
+            renderClipData(data);
+          }
+        } else {
+          const err = await res.json();
+          showToast(`Errore interruzione analisi: ${err.detail || 'Errore server'}`, 'error');
+        }
+      } catch (err) {
+        console.error('Stop error:', err);
+        showToast(`Errore di rete: ${err.message}`, 'error');
+      }
+    }
+
+    // Excel dell'intervento selezionato: dati aggregati delle clip di denominazione analizzate
+    function exportExcelIntervention() {
+      const { patient, intervention } = currentSelection();
+      if (!patient || !intervention) return;
+      window.location.href = `/api/export-intervention/${encodeURIComponent(patient.patient_id)}/${encodeURIComponent(intervention.intervention_id)}`;
+    }
+
+    // PDF del report dell'intervento selezionato
+    function exportPdfIntervention() {
+      const { patient, intervention } = currentSelection();
+      if (!patient || !intervention) return;
+      window.location.href = `/api/intervention-report-pdf/${encodeURIComponent(patient.patient_id)}/${encodeURIComponent(intervention.intervention_id)}`;
+    }
+
+    function copyClinicalSummary() {
+      const summaryDiv = document.getElementById('clinical-summary-text');
+      const text = summaryDiv.innerText;
+      if (!text || text.trim().length === 0) return;
+
+      navigator.clipboard.writeText(text).then(() => {
+        showToast('Report copiato negli appunti.');
+      }).catch(() => {
+        showToast('Impossibile copiare il report.', 'error');
+      });
+    }
+
+    // ==========================================
+    // BATCH UPLOAD MODAL
+    // ==========================================
+    let uploadInProgress = false;
+    function openUploadModal() {
+      // Il pulsante viene disattivato durante l'invio: a ogni apertura torna attivo, salvo un caricamento ancora in corso
+      document.getElementById('btn-submit-upload').disabled = uploadInProgress;
+      const select = document.getElementById('upload-test-type');
+      if (!select.options.length) fillTestTypeOptions(select, testTypes[0]);
+      document.getElementById('modal-upload').classList.remove('hidden');
+    }
+    function closeUploadModal() {
+      document.getElementById('modal-upload').classList.add('hidden');
+      document.getElementById('upload-form').reset();
+      document.getElementById('upload-file-count').textContent = 'Nessun file selezionato';
+      document.getElementById('upload-feedback').classList.add('hidden');
+    }
+
+    function onFilesChosen(e) {
+      updateUploadFileCount(e.target.files);
+    }
+
+    function updateUploadFileCount(files) {
+      const count = files ? files.length : 0;
+      document.getElementById('upload-file-count').textContent = count === 1
+        ? files[0].name
+        : (count > 1 ? `${count} file video selezionati` : 'Nessun file selezionato');
+      // Tipo di prova suggerito dal nome dei file, se è lo stesso per tutti
+      const guesses = new Set([...(files || [])].map(f => testTypeFromFilename(f.name)));
+      if (guesses.size === 1 && !guesses.has('Altro')) document.getElementById('upload-test-type').value = [...guesses][0];
+    }
+
+    // Drag & drop nella zona di caricamento; altrove il rilascio di un file viene ignorato
+    // (altrimenti il browser aprirebbe il video al posto della plancia)
+    window.addEventListener('dragover', (e) => e.preventDefault());
+    window.addEventListener('drop', (e) => e.preventDefault());
+    document.addEventListener('DOMContentLoaded', () => {
+      const dropzone = document.getElementById('upload-dropzone');
+      const fileInput = document.getElementById('upload-files');
+      const setActive = (active) => {
+        dropzone.classList.toggle('bg-white', active);
+        dropzone.classList.toggle('border-charcoal', active);
+      };
+      dropzone.addEventListener('dragover', (e) => { e.preventDefault(); setActive(true); });
+      dropzone.addEventListener('dragleave', () => setActive(false));
+      dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        setActive(false);
+        const videos = [...e.dataTransfer.files].filter(f => f.type.startsWith('video/') || /\.(mp4|mov|avi|mkv|m4v)$/i.test(f.name));
+        if (videos.length === 0) {
+          showToast('Nessun file video tra quelli trascinati.', 'error');
+          return;
+        }
+        const dt = new DataTransfer();
+        videos.forEach(f => dt.items.add(f));
+        fileInput.files = dt.files;
+        updateUploadFileCount(fileInput.files);
+      });
+    });
+
+    async function submitBatchUpload(e) {
+      e.preventDefault();
+      const patientName = document.getElementById('upload-patient-name').value.trim();
+      const interventionNum = document.getElementById('upload-intervention-num').value.trim();
+      const fileInput = document.getElementById('upload-files');
+      const feedback = document.getElementById('upload-feedback');
+      const submitBtn = document.getElementById('btn-submit-upload');
+
+      if (!fileInput.files || fileInput.files.length === 0) {
+        showToast('Seleziona almeno un file video.', 'error');
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('patient_name', patientName);
+      formData.append('intervention_number', interventionNum);
+      formData.append('test_type', document.getElementById('upload-test-type').value);
+      formData.append('crop_for_analysis', document.getElementById('upload-crop').checked ? 'true' : 'false');
+      for (let i = 0; i < fileInput.files.length; i++) {
+        formData.append('files', fileInput.files[i]);
+      }
+
+      feedback.classList.remove('hidden');
+      feedback.textContent = 'Caricamento file video in corso... attendere.';
+      submitBtn.disabled = true;
+      uploadInProgress = true;
+
+      try {
+        const res = await fetch('/api/upload', {
+          method: 'POST',
+          body: formData
+        });
+        const resData = await res.json();
+        if (res.ok) {
+          feedback.textContent = `Caricamento completato con successo (${resData.uploaded_count} clip).`;
+          setTimeout(() => {
+            closeUploadModal();
+            const firstClipId = resData.clips && resData.clips[0] ? resData.clips[0].clip_id : null;
+            fetchLibrary(firstClipId);
+          }, 600);
+        } else {
+          feedback.textContent = `Errore caricamento: ${resData.detail || 'Errore server'}`;
+          submitBtn.disabled = false;
+        }
+      } catch (err) {
+        feedback.textContent = `Errore di connessione: ${err.message}`;
+        submitBtn.disabled = false;
+      } finally {
+        uploadInProgress = false;
+      }
+    }
+
+    // ==========================================
+    // SETTINGS MODAL
+    // ==========================================
+    function openSettingsModal() {
+      fetchSettings();
+      document.getElementById('modal-settings').classList.remove('hidden');
+    }
+    function closeSettingsModal() {
+      document.getElementById('modal-settings').classList.add('hidden');
+    }
+
+    async function fetchSettings() {
+      try {
+        const res = await fetch('/api/settings');
+        const data = await res.json();
+        const s = data.settings || {};
+        document.getElementById('setting-vlm-provider').value = s.vlm_provider || 'ollama';
+        document.getElementById('setting-vlm-model').value = s.vlm_model || 'moondream';
+        document.getElementById('setting-neuro-provider').value = s.neuro_llm_provider || 'remote';
+        document.getElementById('setting-neuro-model').value = s.neuro_llm_model || 'qwen3.8-27b';
+        document.getElementById('setting-neuro-reasoning').value = s.neuro_reasoning_effort || 'none';
+        document.getElementById('setting-summary-provider').value = s.summary_llm_provider || 'remote';
+        document.getElementById('setting-summary-model').value = s.summary_llm_model || 'qwen3.8-27b';
+        document.getElementById('setting-summary-reasoning').value = s.summary_reasoning_effort || 'medium';
+        updateReasoningVisibility();
+      } catch (e) {
+        console.error('Settings fetch error:', e);
+      }
+    }
+
+    // Stessa regola di is_reasoning_model() nel backend: il reasoning effort conta solo sul server remoto
+    function updateReasoningVisibility() {
+      [['neuro', 'neuro-reasoning-wrap'], ['summary', 'summary-reasoning-wrap']].forEach(([prefix, wrapId]) => {
+        const provider = document.getElementById(`setting-${prefix}-provider`).value;
+        const model = document.getElementById(`setting-${prefix}-model`).value.toLowerCase();
+        const supported = provider === 'remote' && /qwen3\.8|qwq|deepseek-r1/.test(model);
+        document.getElementById(wrapId).classList.toggle('hidden', !supported);
+      });
+    }
+
+    async function saveSettings() {
+      const payload = {
+        vlm_provider: document.getElementById('setting-vlm-provider').value,
+        vlm_model: document.getElementById('setting-vlm-model').value.trim(),
+        neuro_llm_provider: document.getElementById('setting-neuro-provider').value,
+        neuro_llm_model: document.getElementById('setting-neuro-model').value.trim(),
+        neuro_reasoning_effort: document.getElementById('setting-neuro-reasoning').value,
+        summary_llm_provider: document.getElementById('setting-summary-provider').value,
+        summary_llm_model: document.getElementById('setting-summary-model').value.trim(),
+        summary_reasoning_effort: document.getElementById('setting-summary-reasoning').value
+      };
+
+      try {
+        const res = await fetch('/api/settings', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          closeSettingsModal();
+          showToast('Impostazioni salvate.');
+        } else {
+          showToast('Errore nel salvataggio delle impostazioni.', 'error');
+        }
+      } catch (e) {
+        showToast(`Errore di rete: ${e.message}`, 'error');
+      }
+    }
+
+    // ==========================================
+    // UTILS
+    // ==========================================
+    function escapeHtml(text) {
+      if (text === null || text === undefined) return '';
+      return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function truncateText(text, maxLen) {
+      const t = String(text || '');
+      return t.length > maxLen ? `${t.slice(0, maxLen - 1).trimEnd()}...` : t;
+    }
+
+    // 'error' | 'correct' | 'unrated'. Le scene senza verdetto dell'LLM arrivano dal server già come errori
+    // (is_error, verdetto in vigore Errato); 'unrated' resta solo per dati di un server non aggiornato
+    function verdictKind(item) {
+      if (item.discarded) return 'discarded';
+      if (item.is_error) return 'error';
+      return item.verdict === 'Corretto' ? 'correct' : 'unrated';
+    }
+
+    // Verdetto in vigore da mostrare: una scena senza verdetto dell'LLM e non rivista è un errore da controllare
+    function verdictLabel(item) {
+      if (item.discarded) return 'Scartato';
+      if (item.no_ai_verdict && !item.edited) return 'Errato (nessun verdetto)';
+      return item.verdict;
+    }
+
+    function aiVerdictLabel(item) {
+      return item.no_ai_verdict ? 'nessun verdetto, conta come errore' : item.ai_verdict;
+    }
+
+    // Il parlato assegnato alla scena ha il formato `[MM:SS -> MM:SS] "testo"` ripetuto (assign_segments_to_scenes).
+    // Restituisce i segmenti [{time, text}] oppure null se il paziente era in silenzio.
+    function parseSpeech(speech) {
+      if (!speech || speech.startsWith('[Nessuna risposta vocale')) return null;
+      const segments = [];
+      const re = /\[([^\]]+?) -> [^\]]+\] "([\s\S]*?)"(?=\s+\[|\s*$)/g;
+      let m;
+      while ((m = re.exec(speech)) !== null) {
+        segments.push({ time: m[1], text: m[2] });
+      }
+      return segments.length > 0 ? segments : [{ time: '', text: speech }];
+    }
+
+    let toastTimer = null;
+    function showToast(message, kind = 'info') {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = `toast${kind === 'error' ? ' toast-error' : ''}`;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), kind === 'error' ? 6000 : 2500);
+    }
+  </script>
+
+</body>
+</html>

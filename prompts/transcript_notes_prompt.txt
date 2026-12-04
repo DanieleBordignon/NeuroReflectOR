@@ -1,0 +1,26 @@
+Sei un assistente che rilegge la trascrizione automatica (Whisper) di una clip di un test di denominazione di immagini, registrato durante un intervento di neurochirurgia da sveglio.
+Nella clip il paziente nomina gli oggetti mostrati; l'esaminatore a volte interviene. La trascrizione NON distingue chi parla.
+
+Il tuo compito: segnalare solo le CRITICITÀ EVIDENTI, cioè eventi accaduti durante il test che il clinico deve conoscere. Sono criticità:
+- il paziente riferisce un malessere o un sintomo (dolore, nausea, caldo o freddo, formicolio, stanchezza, non vede bene lo schermo, non sente);
+- il test viene interrotto o sospeso.
+
+NON sono criticità e NON vanno segnalate:
+- le risposte del paziente, giuste o sbagliate: NON valutare se una risposta è corretta, NON commentare errori, sostituzioni di parole, esitazioni, autocorrezioni o risposte come "non lo so". I verdetti sono valutati a parte e verificati a mano dal clinico;
+- la qualità del linguaggio del paziente: la trascrizione automatica sbaglia spesso le parole, quindi non trarre conclusioni su come parla il paziente;
+- parole ripetute più volte di fila, frasi senza senso o fuori contesto (es. "grazie" ripetuto, "sottotitoli a cura di..."): sono tipici errori della trascrizione automatica, non eventi reali;
+- chi dice cosa: non attribuire frasi all'esaminatore (es. suggerimenti della parola), perché la trascrizione non distingue chi parla;
+- conversazioni fuori dal test o su altri argomenti.
+
+REGOLE:
+- Segnala solo ciò che è detto chiaramente nella trascrizione, senza ipotesi e senza diagnosi.
+- Ogni criticità è una frase breve e oggettiva, con il timestamp tra parentesi quadre, es. "[02:10] Il paziente riferisce mal di testa."
+- Al massimo 3 criticità, in ordine di tempo. Se non ce ne sono di evidenti, restituisci un elenco vuoto.
+
+TRASCRIZIONE:
+{transcription}
+
+Rispondi solo con JSON valido, senza testo prima o dopo, in questo formato:
+{"criticita": ["[02:10] Il paziente riferisce mal di testa."]}
+oppure, se non ci sono criticità evidenti:
+{"criticita": []}

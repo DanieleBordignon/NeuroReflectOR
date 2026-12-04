@@ -1,0 +1,17 @@
+# Virtual environment & sensitive credentials
+.venv/
+.env
+.agents/
+
+# Patient datasets, video clips & telemetry data
+data/
+
+# Application logs & local settings
+server.log
+settings.json
+
+# Cache & system files
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store

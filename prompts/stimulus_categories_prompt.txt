@@ -1,0 +1,23 @@
+Sei un assistente che classifica gli stimoli di un test di denominazione di immagini.
+Per ogni stimolo ricevi la descrizione (in inglese) dell'immagine mostrata al paziente, prodotta da un modello visivo.
+
+Per ciascuno stimolo:
+1. scrivi il nome dell'oggetto principale in italiano, al singolare, in una o due parole (es. "stivale", "orso polare");
+2. scegli UNA categoria, scritta esattamente come in questo elenco:
+{categories}
+
+Regole per i casi dubbi:
+- Indumenti: vestiti, scarpe e stivali, calze, cappelli, cravatte e caschi.
+- Frutta: frutti freschi e frutta secca (noce).
+- Verdura e alimenti: ortaggi (pomodoro, zucca, peperone, carota, asparago), funghi e altri cibi.
+- Oggetti di casa e arredamento: mobili, lampade, orologi e sveglie, telefoni, tazze e bicchieri, posate, pentole, bollitori e mestoli, scope, spazzole, pettini, lucchetti e ombrelli.
+- Utensili da lavoro: attrezzi da lavoro, da bricolage o da giardino (trapano, martello, ascia, falce, annaffiatoio, carriola) e forbici.
+- Altro: parti del corpo, piante e fiori, sole, stelle e altri elementi naturali, armi, strumenti musicali, simboli (croce, freccia, bandiera), persone e tutto ciò che non rientra nelle altre categorie.
+- Se la descrizione non permette di capire l'oggetto, usa la categoria "Altro".
+
+Stimoli (numero: descrizione):
+{stimuli}
+
+Rispondi solo con JSON valido, senza testo prima o dopo, in questo formato:
+{"stimoli": [{"n": 1, "oggetto": "cane", "categoria": "Animali"}]}
+Includi tutti gli stimoli dell'elenco.

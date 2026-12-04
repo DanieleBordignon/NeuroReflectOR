@@ -1,0 +1,16 @@
+{
+  "name": "clinical-dashboard-frontend",
+  "private": true,
+  "description": "Build offline degli asset statici della plancia (Tailwind compilato + font locali)",
+  "scripts": {
+    "build": "npm run build:css && npm run build:fonts",
+    "build:css": "tailwindcss -c tailwind.config.js -i input.css -o ../static/css/app.css --minify",
+    "build:fonts": "node copy-fonts.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/inter": "5.2.6",
+    "@fontsource/jetbrains-mono": "5.2.6",
+    "@fontsource/newsreader": "5.2.6",
+    "tailwindcss": "3.4.17"
+  }
+}
